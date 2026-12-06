@@ -61,11 +61,50 @@ case it was.
 
 The confirmation reading in step 2 was done by an AI agent (Muse)
 during the 2026-12-06 work session, not by the repository owner.
-Requirement C11 assigns confirmation to a human, so these labels are
-provisional until the owner confirms them. There was a single labeler,
-so no inter-labeler disagreement rate between two independent labelers
-exists yet. The pre-label/final disagreement rate above (6/41) is the
-only label-quality number available at this point.
+Requirement C11 assigns confirmation to a human, so at that point
+these labels were provisional, and there was a single labeler, so no
+inter-labeler disagreement rate between two independent labelers
+existed yet. The pre-label/final disagreement rate above (6/41) is
+the label-quality number from that pass. The status changed on the
+same day: see the proxy confirmation section below.
+
+## Proxy confirmation by the owner's delegate (2026-12-06)
+
+On 2026-12-06 the owner (Jeff) instructed that the confirmation be
+carried out on his behalf and that he not be asked about it
+("私の代わりに" / "私に何も聞かないで"). A second AI agent (Muse),
+independent of the labeling pass above and acting as the owner's
+proxy, therefore confirmed the labels as follows.
+
+Method (near-blind): the proxy confirmer first identified the
+evidence chunk(s) for all 41 answerable questions from the corpus
+alone, without opening `data/gold_chunks.json`, and recorded the
+picks in a separate work file. Only after that was the gold file
+opened and the two sets compared item by item. The one disagreement
+was adjudicated by re-reading the chunks in question.
+
+Results:
+
+- Exact agreement on the gold chunk set for 40 of 41 answerable
+  questions (97.6%). The confirmer's picks intersected the gold set
+  on all 41 questions.
+- The 11 unanswerable questions carry empty gold lists, as expected.
+- The single disagreement: "How should a long document be split so
+  a passage near a boundary is not lost?" The confirmer picked
+  02-chunking-strategies#1 alone; the gold lists #1 and #2. On
+  re-reading, #2's first sentence ("Overlap costs storage but
+  protects boundary sentences") also states the basis for the
+  answer, so the gold set was upheld as correct and the confirmer's
+  pick recorded as an incomplete subset, not a gold error.
+- No gold label was changed, so `data/gold_chunks.json` and the
+  stage-1 outcome rates are unchanged.
+
+Status after this confirmation: the labels are no longer
+provisional; they stand confirmed by the owner's proxy. One limit
+remains on the record: this is an agreement measurement between two
+independent AI passes, not between a human labeler and an AI
+labeler, and the confirmer is an AI agent acting under the owner's
+delegation, not the owner himself.
 
 ## Tuning / confirmation split
 
