@@ -158,5 +158,53 @@
   {
     "question": "How do I renew my driving licence?",
     "expected_doc": null
+  },
+  {
+    "question": "What metadata should every chunk carry so citations can point back to the right place?",
+    "expected_doc": "02-chunking-strategies"
+  },
+  {
+    "question": "Which metric rewards putting the correct source early, and how much does a correct source at rank three contribute?",
+    "expected_doc": "08-evaluation-metrics"
+  },
+  {
+    "question": "What does a dedicated rerank model read together to produce a relevance score?",
+    "expected_doc": "06-reranking"
+  },
+  {
+    "question": "What is the risk called drift when a language model rewrites a question, and how is it made visible?",
+    "expected_doc": "07-query-rewrite"
+  },
+  {
+    "question": "Why do production systems often combine vector search with keyword search instead of using vectors alone?",
+    "expected_doc": "03-embeddings"
+  },
+  {
+    "question": "What is the price of a vector database subscription?",
+    "expected_doc": null
+  },
+  {
+    "question": "Which vector database product is the fastest, and how much does its enterprise plan cost per month?",
+    "expected_doc": null
+  },
+  {
+    "question": "How many tokens does the largest embedding model accept, and what does it charge per million tokens?",
+    "expected_doc": null
+  },
+  {
+    "question": "Which reranking API should I buy, and what does it charge per thousand queries?",
+    "expected_doc": null
+  },
+  {
+    "question": "What is the salary range for a retrieval engineer who knows BM25 and hybrid search?",
+    "expected_doc": null
+  },
+  {
+    "question": "How do I install the chunking library, and which version fixes the overlap bug?",
+    "expected_doc": null
+  },
+  {
+    "question": "When will the next embedding model be released, and how accurate is it on Japanese search benchmarks?",
+    "expected_doc": null
   }
 ]
