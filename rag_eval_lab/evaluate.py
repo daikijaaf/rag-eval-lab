@@ -9,6 +9,7 @@ reports that no reliable source was found instead of citing a document.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from .chunking import load_corpus
@@ -81,4 +82,22 @@ def main(root: Path) -> dict[str, dict[str, float]]:
     (results_dir / "eval_results.md").write_text(
         "# Evaluation results\n\n" + table + "\n", encoding="utf-8"
     )
+    _regenerate_docs(root)
     return results
+
+
+def _regenerate_docs(root: Path) -> None:
+    """Regenerate docs/generated/ from the current code, data and results.
+
+    Lazily imported and fully guarded: a documentation failure must never
+    break an evaluation run (NFR-3), so any error is reported as a warning
+    on stderr and swallowed here.
+    """
+    try:
+        if str(root) not in sys.path:
+            sys.path.insert(0, str(root))
+        import generate_docs
+
+        generate_docs.generate(root)
+    except Exception as exc:  # noqa: BLE001 - docs must not break evaluation
+        print(f"warning: documentation generation failed: {exc}", file=sys.stderr)
