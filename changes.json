@@ -83,6 +83,60 @@
         "C12"
       ],
       "reviewer": "Muse (parent agent adjudication)"
+    },
+    {
+      "approver": "Jeff (delegated 2026-12-06, requirements v2.6)",
+      "author": "Muse (AI)",
+      "change_type": "implementation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "R3 and C1 route (a): the lab needs an opt-in real-model path whose results are published separately from the deterministic results; priority 4 of the requirements v2.6 order, after the C12 unit was fixed.",
+      "outcome_metrics_after": "Outcome unchanged (stage 1 as before). New material: 82 generated answers (41 labeled questions x bm25 and hybrid_rewrite_rerank) with full execution records in results/real_model/runs/.",
+      "outcome_metrics_before": "Outcome (correctly handled question): stage 1 only, 0.788-0.827 by mode. No generation step existed.",
+      "purpose": "Add the opt-in real-model answer generation path: rag_eval_lab/generate.py (prompt building, citation extraction, verdict parsing, API call through the custom.anthropic helper) and rag_eval_lab/real_model.py (generation census, stage-2 check runs, report assembly), exposed as the generate-answers, check-stage2 and stage2-report CLI subcommands. The default evaluation path is untouched.",
+      "regression_result": "All 17 unittests pass (7 existing + 10 new formatting-logic tests; the API call itself is not tested). The deterministic evaluate output is unchanged.",
+      "requirement_ids": [
+        "R3",
+        "C1",
+        "C12"
+      ],
+      "reviewer": "Muse (parent agent adjudication)"
+    },
+    {
+      "approver": "Jeff (delegated 2026-12-06, requirements v2.6)",
+      "author": "Muse (AI)",
+      "change_type": "evaluation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "C12 fixes the unit as a correctly handled question and requires the answer-support check to be sample-based and published as a separate number from stage 1. Recorded separately from the implementation change, as an evaluation-side change.",
+      "outcome_metrics_after": "Stage 2 (new, separate from stage 1): supported rate 0.900 overall (36 of 40 confirmation answers), 0.900 for bm25 and 0.900 for hybrid_rewrite_rerank. Model verdicts alone 0.950, reader verdicts alone 0.900, agreement 0.950. Stage 1 rates unchanged (0.788-0.827).",
+      "outcome_metrics_before": "Stage 2 not measured: no generation step existed, so whether answer text is supported by its citations could not be counted.",
+      "purpose": "Measure stage 2 of the C12 unit: whether the generated answer text is supported by the chunks it cited. Procedure fixed on the tuning split (first 5 answers per mode, 10 pilot checks, plus a wrong-citation probe that the checker correctly rejected), then measured on the confirmation split only (all 40 generated answers). Each answer carries a model verdict (separate check call) and a reader verdict (AI agent read-through); supported requires both. Results in results/real_model/stage2_results.{json,md}.",
+      "regression_result": "Check procedure validated before measurement: 10 of 10 pilot verdicts parsed, and a deliberately wrong citation was judged unsupported. Total real-model spend $0.11 (generation $0.0798, confirmation checks $0.0236, tuning pilot $0.0063, probe $0.0006), under the $2 cap. Reader verdicts are an AI agent's, not the owner's, so stage 2 is provisional like the gold labels.",
+      "requirement_ids": [
+        "C12",
+        "R3",
+        "C11"
+      ],
+      "reviewer": "Muse (parent agent adjudication)"
+    },
+    {
+      "approver": "Jeff (judgment delegated 2026-12-06, requirements v2.6)",
+      "author": "Muse (AI)",
+      "change_type": "implementation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "C9 (each project generates its own documents) and C7 (display matches reality): the generated documentation set still described the project as retrieval-only with faithfulness out of scope, although the R3 real-model path and the stage-2 measurement already existed in the code and results.",
+      "outcome_metrics_after": "Documentation only; no measured value changed. Stage 1 outcome rate: bm25 0.827, tfidf 0.827, hybrid 0.808, hybrid_rewrite 0.788, hybrid_rewrite_rerank 0.788. Stage 2 (confirmation, both verdicts): 0.900. The generated BRD/PRD now quote the stage-2 block read live from results/real_model/stage2_results.json.",
+      "outcome_metrics_before": "Generated docs quoted only the retrieval table; the FR list ended at FR-13, modules at M6, and SDD decision D2 stated generation and faithfulness were out of scope by design. Stage 1 and stage 2 values themselves were the same as after.",
+      "purpose": "Bring the auto-generated documentation set in line with the R3 real-model path: add FR-14 (chunk-level gold labels and the stage-1 outcome rate), FR-15 (real-model answer generation with mechanical citations), FR-16 (generation census with execution records and budget cap) and FR-17 (stage-2 support check) plus modules M7 (generate.py) and M8 (real_model.py) to generate_docs.py; rewrite D2 and the BO-3/NFR-1/NFR-4 wording so the no-key, stdlib-only claim applies to the default path; quote the stage-2 results block in BRD and PRD; fix the TSD test listing to show real test class names from all test files.",
+      "regression_result": "All 17 unittests pass. Re-ran evaluate after regeneration: results/eval_results.json is identical to before the change, so the published stage-1 values are unchanged. Traceability now traces FR-14 to test_gold.py, FR-15 and FR-17 to test_generate.py, and FR-16 honestly to no automated test (its evidence is the execution records).",
+      "requirement_ids": [
+        "C9",
+        "C7",
+        "R3"
+      ],
+      "reviewer": "記録なし"
     }
   ],
   "notes": "One object per change, appended in chronological order. Fields whose value is not known are written as 記録なし (no record); they are never filled in by guesswork. Changes to the evaluation side (gold data, scoring code, pass conditions) are recorded separately from implementation changes and require human approval.",

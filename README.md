@@ -27,9 +27,12 @@ has to earn its place in the comparison table.
   (RAG, chunking, embeddings, BM25, hybrid search, reranking, query
   rewrite, evaluation, agents, reliability, vector databases).
 - Chunks them with heading aware splitting.
-- Answers questions by retrieval only. There is no language model in
-  this project; the output is the ranked list of sources, which is the
-  part a RAG system has to get right before generation starts.
+- Answers questions by retrieval only. The default path uses no
+  language model; the output is the ranked list of sources, which is
+  the part a RAG system has to get right before generation starts.
+  An opt-in real-model path (R3, `generate-answers`) can generate
+  cited answers through the Anthropic API; it is off by default and
+  its results are reported separately (see Evaluation results).
 - Refuses questions the corpus cannot answer. If the best score is
   below a fixed threshold (0.10), the CLI prints
   "No reliable source found in the corpus for this question." instead
@@ -61,7 +64,9 @@ rag_eval_lab/
   chunking.py          Heading aware chunking
   retrieval.py         Index, the five modes, query rewrite, rerank, threshold
   evaluate.py          Recall@5, MRR, unanswerable handling, results output
-  __main__.py          CLI: ask, evaluate and docs
+  generate.py          Opt-in real-model path: prompts, citation extraction, API call
+  real_model.py        Opt-in pipeline: answer generation and the stage-2 check
+  __main__.py          CLI: ask, evaluate, docs, generate-answers, check-stage2, stage2-report
 generate_docs.py       Generates the documentation set in docs/generated/
 docs/generated/        Auto-generated BRD, PRD, SDD, TSD and traceability
 tests/test_smoke.py    Smoke tests for corpus loading and retrieval
@@ -86,6 +91,16 @@ python -m rag_eval_lab ask "How do I renew my driving licence?"
 python -m rag_eval_lab evaluate
 python -m rag_eval_lab docs
 python -m unittest discover -s tests
+```
+
+The opt-in real-model path (R3) needs the Anthropic API helper of
+the custom.anthropic connection and costs money per call:
+
+```sh
+python -m rag_eval_lab generate-answers        # 82 answers, about $0.08
+python -m rag_eval_lab check-stage2 tuning     # fix the check procedure
+python -m rag_eval_lab check-stage2 confirmation
+python -m rag_eval_lab stage2-report           # writes results/real_model/
 ```
 
 The second `ask` example prints the no-source message, because the
@@ -181,11 +196,44 @@ between the pre-labels and the final labels (see
 agent, not by the project owner, so the gold set is provisional
 until the owner confirms it.
 
+Stage 2 (measured 2026-12-06, opt-in real-model path, R3):
+answers were generated with claude-haiku-4-5 for all 41
+answerable questions under bm25 and hybrid_rewrite_rerank (82
+answers, each mode's top 5 chunks as context, the cited chunk IDs
+stated in the answer). Whether the answer text is supported by
+the chunks it cites was then checked on the confirmation split
+only: all 40 generated answers for the 20 confirmation questions,
+with the check procedure fixed on the tuning split first (10
+pilot checks, not part of the rate). Each checked answer carries
+two verdicts, a model verdict from a separate check call and a
+reader verdict from a read-through of the answer against its
+cited chunks; an answer counts as supported only when both say
+supported. Supported rate: 0.900 overall (36 of 40), 0.900 for
+bm25 (18 of 20) and 0.900 for hybrid_rewrite_rerank (18 of 20).
+Model verdicts alone gave 0.950, reader verdicts alone 0.900,
+and the two agreed on 0.950 of the answers. The 4 unsupported
+answers added claims the cited chunk does not state: a mechanism
+for why embeddings miss exact terms (both modes), a purpose
+attached to chunk metadata that the source attaches to overlap,
+and a property of the reranker ("more sophisticated scoring
+methods") the source does not claim. Stage 2 is a different
+number from stage 1 and does not change the stage 1 rates above.
+Method, sampling rule, per-mode table and full execution records
+are in `results/real_model/stage2_results.md` and
+`results/real_model/runs/` and `checks/`. The reader was an AI
+agent, not the project owner, so stage 2 is provisional in the
+same sense as the gold labels. Estimated total cost of the
+generation and check calls: $0.11.
+
 ### Layer 2: material for cost per outcome
 
-None. This lab makes no model calls and records no per-question
-cost or time, so there is no material to divide by an outcome count.
-Nothing is shown here rather than inventing a proxy.
+None for the default evaluation. It makes no model calls and
+records no per-question cost or time, so there is no material to
+divide by an outcome count. Nothing is shown here rather than
+inventing a proxy. The opt-in real-model path does record token
+usage and estimated cost per call (generation and stage-2 checks
+together: $0.11 for 82 answers and 50 checks); those records are
+in `results/real_model/`, kept separate from the default results.
 
 ### Layer 3: breakdown (intermediate retrieval metrics)
 
@@ -259,8 +307,12 @@ What the results show:
   Japanese BM25 needs a morphological tokenizer.
 - The no-source threshold is a single fixed value calibrated on this
   corpus. It would need recalibration on any other corpus.
-- There is no generation step, so answer quality, citation accuracy of
-  generated text, and faithfulness are out of scope.
+- The default path has no generation step. The opt-in real-model
+  path (R3) generates cited answers, and their faithfulness is
+  measured at stage 2 on a 40-answer confirmation sample (0.900
+  supported). The sample is small, the checker is the same model
+  family as the generator, and the reader verdicts are an AI
+  agent's, not the project owner's.
 
 ## Next steps
 
@@ -273,8 +325,9 @@ What the results show:
   refusal mechanism that is not a single score threshold (for example
   a coverage check on the question's key terms) and measure it against
   the near miss unanswerable questions now in the set.
-- Add a generation step with citations, and evaluate whether the
-  generated answers stay within what the retrieved sources support.
+- Extend the opt-in generation step (added 2026-12-06, R3) to the
+  remaining modes and a larger corpus, and have the stage-2 reader
+  verdicts confirmed by the project owner.
 
 ## License
 

@@ -45,9 +45,12 @@ BUSINESS_OBJECTIVES = [
      "question is worse than one that refuses. Refusal behaviour is a "
      "measured outcome, not an afterthought."),
     ("BO-3", "Keep the lab reproducible by anyone, with no setup barrier",
-     "No API key, no paid service and no third-party dependency: anyone can "
-     "clone the repository and reproduce every number with the Python "
-     "standard library alone."),
+     "No API key, no paid service and no third-party dependency on the "
+     "default path: anyone can clone the repository and reproduce every "
+     "default-path number with the Python standard library alone. The "
+     "real-model path (FR-15 to FR-17) is opt-in and off by default; its "
+     "execution records state the model, the full inputs and outputs and "
+     "the cost, so what it measured can be inspected without rerunning it."),
     ("BO-4", "Ground answers in ranked, inspectable sources",
      "Retrieval is the part a RAG system must get right before generation. "
      "The lab outputs the ranked source list itself so the grounding can be "
@@ -81,28 +84,60 @@ FUNCTIONAL_REQUIREMENTS = [
      "threshold, printing the no-source message instead of citing a document "
      "(CLI ask path)", "BO-2", "rag_eval_lab/__main__.py", "none"),
     ("FR-10", "Evaluate every mode on the labeled question set and report "
-     "Recall@5, MRR and the unanswerable-handled rate", "BO-1",
+     "Recall@5, MRR, the unanswerable-handled rate and the stage-1 outcome "
+     "rate against the chunk-level gold set (FR-14)", "BO-1",
      "rag_eval_lab/evaluate.py", "none"),
     ("FR-11", "Write evaluation results to results/eval_results.json and "
      "results/eval_results.md", "BO-1", "rag_eval_lab/evaluate.py", "none"),
-    ("FR-12", "Provide a CLI with ask, evaluate and docs subcommands "
-     "(python -m rag_eval_lab ...)", "BO-3", "rag_eval_lab/__main__.py", "none"),
+    ("FR-12", "Provide a CLI with ask, evaluate and docs subcommands plus "
+     "the opt-in real-model subcommands generate-answers, check-stage2 and "
+     "stage2-report (python -m rag_eval_lab ...)", "BO-3",
+     "rag_eval_lab/__main__.py", "none"),
     ("FR-13", "Generate this documentation set automatically from the "
      "project's code, data and results, on every evaluate run and on demand "
      "via the docs subcommand", "BO-3", "generate_docs.py", "none"),
+    ("FR-14", "Maintain chunk-level gold labels for every question "
+     "(data/gold_chunks.json, split into tuning and confirmation halves) "
+     "and report the stage-1 outcome rate per mode: the cited chunk is in "
+     "the gold set for a labeled question, a refusal for an unanswerable "
+     "one", "BO-1", "rag_eval_lab/evaluate.py", "direct"),
+    ("FR-15", "Generate an answer with a real model (opt-in, C1 route "
+     "(a)): given a question and the retrieved chunks, the model writes a "
+     "short answer grounded only in those chunks and ends with a Cited: "
+     "line naming the chunk IDs it used, so citations can be extracted "
+     "mechanically", "BO-4", "rag_eval_lab/generate.py", "direct"),
+    ("FR-16", "Run the real-model generation as a census, not a sample: "
+     "answer every labeled question under bm25 and "
+     "hybrid_rewrite_rerank using each mode's top 5 chunks, save one "
+     "execution record per API call (datetime, model ID, full input and "
+     "output, token usage) under results/real_model/runs/, and stop at a "
+     "hard budget cap", "BO-3", "rag_eval_lab/real_model.py", "none"),
+    ("FR-17", "Check stage 2 of the outcome unit: a separate model call "
+     "judges whether a generated answer's claims are supported by the "
+     "chunks it cited. The check procedure is fixed on the tuning split "
+     "first; the published rate is measured on the confirmation split "
+     "only and counts an answer as supported only when the model verdict "
+     "and the reader verdict (results/real_model/reader_verdicts.json) "
+     "both say supported. Results are written to "
+     "results/real_model/stage2_results.json and stage2_results.md",
+     "BO-4", "rag_eval_lab/real_model.py", "direct"),
 ]
 
 NON_FUNCTIONAL_REQUIREMENTS = [
     ("NFR-1", "Python standard library only; no third-party dependencies; "
-     "Python >= 3.12; no API key or network access required", "BO-3"),
+     "Python >= 3.12; no API key or network access required on the default "
+     "path. The opt-in real-model path (FR-15 to FR-17) calls the "
+     "Anthropic API through the custom.anthropic helper CLI and is never "
+     "required to reproduce the default-path numbers", "BO-3"),
     ("NFR-2", "Deterministic: the same corpus and question set always "
      "produce the same rankings and metrics", "BO-1"),
     ("NFR-3", "Documentation generation must never break evaluation: the "
      "evaluate hook catches and reports doc-generation failures and still "
      "returns the evaluation results", "BO-3"),
     ("NFR-4", "Honest measurement: generated documents quote only numbers "
-     "read from results/eval_results.json; when that file is absent they "
-     "state that nothing has been measured yet", "BO-1"),
+     "read from results/eval_results.json and, for the opt-in real-model "
+     "path, results/real_model/stage2_results.json; when a file is absent "
+     "they state that nothing has been measured yet", "BO-1"),
 ]
 
 MODULES = [
@@ -114,9 +149,20 @@ MODULES = [
     ("M4", "rag_eval_lab/evaluate.py",
      "Evaluation harness and results output (FR-10, FR-11); triggers "
      "documentation regeneration after each run (FR-13)"),
-    ("M5", "rag_eval_lab/__main__.py", "CLI: ask / evaluate / docs (FR-09, FR-12)"),
+    ("M5", "rag_eval_lab/__main__.py",
+     "CLI: ask / evaluate / docs and the opt-in generate-answers / "
+     "check-stage2 / stage2-report (FR-09, FR-12)"),
     ("M6", "generate_docs.py",
      "Documentation generator for docs/generated/ (FR-13)"),
+    ("M7", "rag_eval_lab/generate.py",
+     "Real-model answer generation: prompt building, citation extraction, "
+     "the stage-2 check prompt and verdict parsing, and the Anthropic API "
+     "call through the custom.anthropic helper CLI (FR-15, and the check "
+     "half of FR-17)"),
+    ("M8", "rag_eval_lab/real_model.py",
+     "Real-model run pipeline: the generation census and its execution "
+     "records, the stage-2 checks and the stage-2 report under "
+     "results/real_model/ (FR-16, FR-17)"),
 ]
 
 DESIGN_DECISIONS = [
@@ -124,9 +170,14 @@ DESIGN_DECISIONS = [
      "Min-max would make the top hit score 1.0 for every question, including "
      "unanswerable ones, destroying the absolute signal the no-source "
      "threshold depends on. BM25 is mapped with s/(s+8)."),
-    ("D2", "Retrieval only, no language model",
-     "The ranked source list is the output. Generation quality, citation "
-     "accuracy of generated text and faithfulness are out of scope by design."),
+    ("D2", "Retrieval first; generation is an opt-in layer on top",
+     "The default path has no language model: the ranked source list is "
+     "the output, and every default-path number is reproducible with the "
+     "standard library alone. Answer generation exists only as the opt-in "
+     "real-model path (FR-15 to FR-17, C1 route (a)): it never changes "
+     "the deterministic evaluation, and its faithfulness is not assumed "
+     "but measured separately as stage 2 of the outcome unit (FR-17), "
+     "with full execution records under results/real_model/."),
     ("D3", "Heading-aware chunking",
      "A chunk never spans two sections; oversized sections are split into "
      "overlapping word windows. Chunk boundaries follow document structure, "
@@ -147,21 +198,26 @@ DESIGN_DECISIONS = [
 ]
 
 
-def _parse_tests(root: Path) -> dict[str, list[str]]:
-    """Return {test file name: [test method names]} parsed from tests/."""
-    found: dict[str, list[str]] = {}
+def _parse_tests(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """Return {test file name: [(test class name, test method name)]}."""
+    found: dict[str, list[tuple[str, str]]] = {}
     tests_dir = root / "tests"
     if not tests_dir.is_dir():
         return found
     for path in sorted(tests_dir.glob("test_*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        methods = [
-            node.name
-            for node in ast.walk(tree)
-            if isinstance(node, ast.FunctionDef) and node.name.startswith("test")
-        ]
-        if methods:
-            found[path.name] = methods
+        pairs: list[tuple[str, str]] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                for item in node.body:
+                    if isinstance(item, ast.FunctionDef) \
+                            and item.name.startswith("test"):
+                        pairs.append((node.name, item.name))
+            elif isinstance(node, ast.FunctionDef) \
+                    and node.name.startswith("test"):
+                pairs.append(("", node.name))
+        if pairs:
+            found[path.name] = pairs
     return found
 
 
@@ -188,6 +244,25 @@ def collect_facts(root: Path) -> dict:
     if results_path.is_file():
         results = json.loads(results_path.read_text(encoding="utf-8"))
 
+    real_model = None
+    stage2_path = root / "results" / "real_model" / "stage2_results.json"
+    if stage2_path.is_file():
+        stage2 = json.loads(stage2_path.read_text(encoding="utf-8"))
+        try:
+            from rag_eval_lab.generate import MODEL as _model
+        except Exception:
+            _model = None
+        runs_dir = root / "results" / "real_model" / "runs"
+        checks_dir = root / "results" / "real_model" / "checks"
+        real_model = {
+            "stage2": stage2,
+            "model": _model,
+            "run_records": len(list(runs_dir.glob("gen-*.json")))
+            if runs_dir.is_dir() else 0,
+            "check_records": len(list(checks_dir.glob("check-*.json")))
+            if checks_dir.is_dir() else 0,
+        }
+
     pyproject = (root / "pyproject.toml").read_text(encoding="utf-8") \
         if (root / "pyproject.toml").is_file() else ""
 
@@ -205,39 +280,48 @@ def collect_facts(root: Path) -> dict:
         "labeled_questions": len(labeled),
         "unanswerable_questions": len(unanswerable),
         "results": results,
+        "real_model": real_model,
         "tests": _parse_tests(root),
         "stdlib_only": "dependencies = []" in pyproject,
     }
 
 
-# Explicit, honest test mapping: requirement id -> test reference or None.
+# Explicit, honest test mapping: requirement id -> (kind, test file, method).
 # "Direct" tests exercise the requirement itself; "partial" means the test
 # reaches the code only as a component of the default rerank mode.
 TEST_MAP = {
-    "FR-01": ("direct", "test_corpus_loads"),
-    "FR-02": ("none", None),
-    "FR-03": ("partial", "test_retrieval_finds_expected_document"),
-    "FR-04": ("partial", "test_retrieval_finds_expected_document"),
-    "FR-05": ("partial", "test_retrieval_finds_expected_document"),
-    "FR-06": ("partial", "test_retrieval_finds_expected_document"),
-    "FR-07": ("direct", "test_retrieval_finds_expected_document"),
-    "FR-08": ("direct", "test_retrieval_finds_expected_document"),
-    "FR-09": ("none", None),
-    "FR-10": ("none", None),
-    "FR-11": ("none", None),
-    "FR-12": ("none", None),
-    "FR-13": ("none", None),
+    "FR-01": ("direct", "test_smoke.py", "test_corpus_loads"),
+    "FR-02": ("none", None, None),
+    "FR-03": ("partial", "test_smoke.py", "test_retrieval_finds_expected_document"),
+    "FR-04": ("partial", "test_smoke.py", "test_retrieval_finds_expected_document"),
+    "FR-05": ("partial", "test_smoke.py", "test_retrieval_finds_expected_document"),
+    "FR-06": ("partial", "test_smoke.py", "test_retrieval_finds_expected_document"),
+    "FR-07": ("direct", "test_smoke.py", "test_retrieval_finds_expected_document"),
+    "FR-08": ("direct", "test_smoke.py", "test_retrieval_finds_expected_document"),
+    "FR-09": ("none", None, None),
+    "FR-10": ("none", None, None),
+    "FR-11": ("none", None, None),
+    "FR-12": ("none", None, None),
+    "FR-13": ("none", None, None),
+    "FR-14": ("direct", "test_gold.py", "test_covers_every_question_in_order"),
+    "FR-15": ("direct", "test_generate.py",
+              "test_prompt_contains_question_sources_and_cited_rule"),
+    "FR-16": ("none", None, None),
+    "FR-17": ("direct", "test_generate.py", "test_supported_and_unsupported"),
 }
 
 
 def _test_cell(fr_id: str, facts: dict) -> str:
-    kind, method = TEST_MAP.get(fr_id, ("none", None))
-    available = facts["tests"].get("test_smoke.py", [])
-    if method and method in available:
-        ref = f"tests/test_smoke.py::SmokeTest::{method}"
-        if kind == "direct":
-            return ref
-        return f"{ref} (indirect: reached as a component of the default mode)"
+    kind, filename, method = TEST_MAP.get(fr_id, ("none", None, None))
+    if method and filename:
+        for cls, name in facts["tests"].get(filename, []):
+            if name == method:
+                ref = f"tests/{filename}::{cls}::{method}" if cls \
+                    else f"tests/{filename}::{method}"
+                if kind == "direct":
+                    return ref
+                return (f"{ref} (indirect: reached as a component of the "
+                        f"default mode)")
     return "None - no automated test"
 
 
@@ -264,6 +348,46 @@ def _results_table(facts: dict) -> str:
                 f"{r['unanswerable_handled_rate']:.3f} |"
             )
     return "\n".join(lines)
+
+
+def _stage2_block(facts: dict) -> str:
+    """Stage-2 (real-model) results, read live from results/real_model/."""
+    rm = facts["real_model"]
+    if not rm:
+        return ("No real-model results were available at generation time "
+                "(results/real_model/stage2_results.json not found): the "
+                "opt-in generation path (FR-15 to FR-17) has not been run, "
+                "and no stage-2 figures are quoted.")
+    stage2 = rm["stage2"]
+    gen = stage2["generated_answers"]
+    conf = stage2["stage2_confirmation"]["overall"]
+    model = rm["model"] or "the configured real model"
+    per_mode = ", ".join(
+        f"{mode}: {n} answers" for mode, n in gen["per_mode"].items()
+    )
+    return (
+        "Real-model results (opt-in path, FR-15 to FR-17), read from "
+        "`results/real_model/stage2_results.json` at generation time:\n"
+        "\n"
+        f"- Model: {model} via the Anthropic API (C1 route (a)).\n"
+        f"- Generation census: {gen['total']} answers ({per_mode}), each "
+        f"with a full execution record under results/real_model/runs/ "
+        f"({rm['run_records']} record files present).\n"
+        f"- Stage 2, confirmation split only: {conf['checked']} answers "
+        f"checked; supported by both the model verdict and the reader "
+        f"verdict in {conf['both_supported']} of them "
+        f"(rate {conf['both_supported_rate']}); model verdict alone "
+        f"{conf['model_supported_rate']}, reader verdict alone "
+        f"{conf['reader_supported_rate']}, verdict agreement "
+        f"{conf['agreement_rate']}.\n"
+        f"- Estimated total real-model cost: "
+        f"${stage2['estimated_total_cost_usd']:.4f}.\n"
+        "- Limits, stated plainly: the reader verdicts were recorded by "
+        "an AI agent's read-through, not by the project owner, and the "
+        "model checker is the same model family as the generator. The "
+        "confirmation set is small, so small rate differences are within "
+        "noise. Full detail is in results/real_model/stage2_results.md."
+    )
 
 
 def _facts_block(facts: dict) -> str:
@@ -297,7 +421,10 @@ compares retrieval methods on a fixed sample corpus with a labeled question
 set, and reports Recall@5, MRR and how often unanswerable questions are
 correctly refused. It exists so retrieval choices for AI systems are made
 from measurements on a shared, reproducible benchmark instead of from
-assumptions.
+assumptions. An opt-in real-model path (FR-15 to FR-17) sits on top of the
+retrieval: it generates answers with a real model and measures whether the
+generated text is supported by the chunks it cited (stage 2 of the outcome
+unit), without changing any default-path number.
 
 ## 2. Current state (measured from this repository)
 
@@ -310,10 +437,13 @@ assumptions.
 
 In scope: retrieval and its evaluation over the sample corpus in docs/;
 the five retrieval modes; refusal of unanswerable questions; the command
-line interface; this auto-generated documentation set.
+line interface; this auto-generated documentation set; and the opt-in
+real-model path (answer generation, execution records and the stage-2
+support check under results/real_model/).
 
-Out of scope: text generation (there is no language model in this
-project); neural embeddings; production Japanese morphological analysis;
+Out of scope: generation on the default path (the default output is the
+ranked source list, and no default-path number depends on a language
+model); neural embeddings; production Japanese morphological analysis;
 any claim that results on this small synthetic corpus transfer to larger
 or messier collections.
 
@@ -327,6 +457,11 @@ separately:
 Known limitation, stated plainly: on the current corpus Recall@5 is
 saturated, and unanswerable handling is the metric that separates the
 modes. See the README evaluation section for the full interpretation.
+
+Stage 2 of the outcome unit (whether generated answer text is supported
+by its citations) is measured separately on the opt-in real-model path:
+
+{_stage2_block(facts)}
 
 ## 6. Stakeholders
 
@@ -352,11 +487,14 @@ def build_prd(facts: dict) -> str:
 
 A dependency-free Python lab that indexes {facts['doc_count']} short
 Markdown documents on public AI engineering topics, answers questions by
-retrieval only (the ranked source list is the output), refuses questions
-below the no-source threshold of {facts['threshold']}, and evaluates five
-retrieval modes against {facts['total_questions']} questions
-({facts['labeled_questions']} labeled, {facts['unanswerable_questions']}
-unanswerable).
+retrieval on the default path (the ranked source list is the output),
+refuses questions below the no-source threshold of {facts['threshold']},
+and evaluates five retrieval modes against {facts['total_questions']}
+questions ({facts['labeled_questions']} labeled,
+{facts['unanswerable_questions']} unanswerable). An opt-in real-model
+path (FR-15 to FR-17) can additionally generate answers with a real
+model and check them in stage 2; it is off by default and never required
+to reproduce the default-path results.
 
 ## 2. Functional requirements
 
@@ -380,11 +518,15 @@ Documents: {', '.join(facts['doc_ids'])}.
 
 {_results_table(facts)}
 
+{_stage2_block(facts)}
+
 ## 6. Out of scope
 
-No generation step, no neural embedding API, no external service, no
-user accounts, no persistence beyond the results files and this
-generated documentation.
+No generation step on the default path (generation exists only in the
+opt-in real-model path, FR-15 to FR-17), no neural embedding API, no
+external service beyond that opt-in Anthropic API call, no user
+accounts, no persistence beyond the results files and this generated
+documentation.
 """
 
 
@@ -404,7 +546,12 @@ All modes share one index built from the same chunks, so differences in
 evaluation come from the scoring method rather than the data. Data flow:
 docs/*.md -> chunking (M2) -> Index (M3) -> search in one of five modes
 (M3) -> CLI ask output (M5) or evaluation metrics (M4) -> results files
-(M4) -> documentation regeneration (M6).
+(M4) -> documentation regeneration (M6). The opt-in real-model path
+branches off the search results only: search (M3) -> generation prompt
+and API call (M7) -> answers and execution records (M8) -> stage-2 check
+prompt and verdict parsing (M7) -> stage-2 report (M8). It reads the
+corpus, the index and the gold set but writes only under
+results/real_model/, so it cannot alter the default path.
 
 ## 2. Modules
 
@@ -427,14 +574,21 @@ docs/*.md -> chunking (M2) -> Index (M3) -> search in one of five modes
 - Documentation generation is invoked from evaluate inside try/except:
   a failure is reported as a warning and never changes the evaluation
   result (NFR-3).
+- On the opt-in real-model path, a failed API call raises RuntimeError
+  in that subcommand only, and the runner stops at its hard budget cap;
+  neither can affect an evaluate run. An answer that cites no usable
+  chunk is recorded as unsupported by rule, without spending a check
+  call (FR-17).
 """
 
 
 def build_tsd(facts: dict) -> str:
     test_lines = []
-    for filename, methods in sorted(facts["tests"].items()):
-        for method in methods:
-            test_lines.append(f"- `tests/{filename}::SmokeTest::{method}`")
+    for filename, pairs in sorted(facts["tests"].items()):
+        for cls, method in pairs:
+            ref = f"tests/{filename}::{cls}::{method}" if cls \
+                else f"tests/{filename}::{method}"
+            test_lines.append(f"- `{ref}`")
     tests_block = "\n".join(test_lines) if test_lines else \
         "- No test files were found under tests/ at generation time."
     uncovered = [fid for fid, _t, _b, _m, _c in FUNCTIONAL_REQUIREMENTS
@@ -452,9 +606,12 @@ Two layers:
    `python -m unittest discover -s tests`.
 2. The evaluation harness itself (FR-10): a system-level check that runs
    every retrieval mode against all {facts['total_questions']} questions
-   in eval/questions.json and reports Recall@5, MRR and the
-   unanswerable-handled rate. It is a measurement, not a pass/fail unit
-   test, and its output is quoted in the BRD and PRD.
+   in eval/questions.json and reports Recall@5, MRR, the
+   unanswerable-handled rate and the stage-1 outcome rate (FR-14). It is
+   a measurement, not a pass/fail unit test, and its output is quoted in
+   the BRD and PRD. The stage-2 measurement on the opt-in real-model
+   path (FR-17) is likewise a measurement, quoted from
+   results/real_model/stage2_results.json.
 
 ## 2. Automated tests present at generation time
 
@@ -465,6 +622,15 @@ Two layers:
 - test_retrieval_finds_expected_document: for three labeled questions,
   the expected document appears in the top 5 of the
   hybrid_rewrite_rerank mode.
+- tests/test_gold.py checks the gold set itself (FR-14): every question
+  is covered in order, gold chunk IDs exist, labeled questions draw gold
+  only from their expected document, unanswerable questions have none,
+  and the tuning/confirmation split follows its rule.
+- tests/test_generate.py covers the pure functions of the real-model
+  path (FR-15, FR-17): generation and check prompt building, citation
+  extraction and verdict parsing. The API call itself and the census
+  pipeline (FR-16) are not unit tested; their evidence is the execution
+  records under results/real_model/.
 
 ## 3. Requirement coverage
 
@@ -515,7 +681,7 @@ time; a requirement with no automated test says so.
 
 ## Coverage summary
 
-- Functional requirements: {len(FUNCTIONAL_REQUIREMENTS)} (FR-01 to FR-13).
+- Functional requirements: {len(FUNCTIONAL_REQUIREMENTS)} (FR-01 to {FUNCTIONAL_REQUIREMENTS[-1][0]}).
 - With a direct automated test: see the matrix above.
 - Covered only indirectly (reached as a component of the default
   hybrid_rewrite_rerank mode in the smoke test): {partial_text}.
@@ -527,7 +693,8 @@ time; a requirement with no automated test says so.
   pyproject.toml, NFR-2 by re-running evaluate and comparing
   results/eval_results.json, NFR-3 by the try/except hook in
   rag_eval_lab/evaluate.py, NFR-4 by construction of generate_docs.py,
-  which reads measured values only from results/eval_results.json.
+  which reads measured values only from results/eval_results.json and
+  results/real_model/stage2_results.json.
 """
 
 
