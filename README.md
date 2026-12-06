@@ -141,6 +141,54 @@ the lab can be inspected without running anything:
 
 ## Evaluation results
 
+Results are reported in three layers. Layer 1 is the outcome: what
+the system is for. Layer 2 is the material for cost per outcome.
+Layer 3 is the breakdown of intermediate retrieval metrics. The
+outcome definition follows the common form used across these
+projects (unit name, how one unit is counted, pass condition, who
+judges, denominator, exclusions, prerequisite work, current value).
+
+### Layer 1: outcome
+
+Outcome unit: a correctly handled question.
+
+| Item | Content |
+| --- | --- |
+| Unit name | Correctly handled question |
+| How one unit is counted | One question counts when it is handled correctly: for an answerable question, an answer that cites a chunk contained in the gold set; for an unanswerable question, a refusal |
+| Pass condition | Stage 1: the cited chunk is contained in the gold chunk set. Whether the answer text is actually supported by its citations is sample-checked and published as a separate number |
+| Who judges | The deterministic checks in `evaluate.py` against the chunk-level gold set in `data/gold_chunks.json` |
+| Denominator | 52 questions (41 answerable, 11 unanswerable) |
+| Excluded from the count | None; all 52 questions are in scope |
+| Prerequisite work | Answer generation (for the full unit, beyond stage 1) |
+| Current value | Stage 1 measured on 2026-12-06 against provisional gold (see below): outcome rate over all 52 questions was 0.827 for bm25, 0.827 for tfidf, 0.808 for hybrid, 0.788 for hybrid_rewrite and 0.788 for hybrid_rewrite_rerank. The full unit (answer text supported by its citations) is not measured yet, because this lab has no answer generation step |
+
+Stage 1 detail (measured 2026-12-06): the chunk each mode would
+cite (top result after reranking) fell inside the gold set for
+0.951 (bm25), 0.902 (tfidf), 0.927 (hybrid), 0.902
+(hybrid_rewrite) and 0.902 (hybrid_rewrite_rerank) of the 41
+answerable questions. Correct refusals of the 11 unanswerable
+questions were 4 of 11 for the BM25 based modes (bm25, hybrid,
+hybrid_rewrite, hybrid_rewrite_rerank) and 6 of 11 for TF-IDF.
+Per-split numbers (tuning / confirmation) are in
+`results/eval_results.md`.
+
+About the gold set: chunk-level labels for all 52 questions are in
+`data/gold_chunks.json`, built by rule-based pre-labeling plus a
+full read-through confirmation, with a 14.6% disagreement rate
+between the pre-labels and the final labels (see
+`data/LABELING.md`). The confirmation pass was done by an AI
+agent, not by the project owner, so the gold set is provisional
+until the owner confirms it.
+
+### Layer 2: material for cost per outcome
+
+None. This lab makes no model calls and records no per-question
+cost or time, so there is no material to divide by an outcome count.
+Nothing is shown here rather than inventing a proxy.
+
+### Layer 3: breakdown (intermediate retrieval metrics)
+
 Measured on this corpus (36 chunks) with 41 labeled questions and 11
 unanswerable questions, Python 3.12, on 2026-12-06. The question set
 was expanded on 2026-12-06: 5 labeled questions that require

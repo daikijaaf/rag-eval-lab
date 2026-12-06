@@ -1,0 +1,104 @@
+{
+  "changes": [
+    {
+      "approver": "記録なし",
+      "author": "Muse (AI)",
+      "change_type": "evaluation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "The previous set could not separate the modes on unanswerable handling; the expanded set measures the failure instead of hiding it.",
+      "outcome_metrics_after": "Outcome (correctly handled question): not measured. Breakdown: unanswerable handled 0.364 (BM25 based modes) and 0.545 (TF-IDF) on 11 questions; Recall@5 1.000 and MRR 1.000 / 0.988 unchanged in substance.",
+      "outcome_metrics_before": "Outcome (correctly handled question): not measured. Breakdown: unanswerable handled 1.000 for all modes on 4 questions.",
+      "purpose": "Give the evaluation discriminative power on unanswerable questions: expand the question set from 36 labeled + 4 unanswerable to 41 labeled + 11 unanswerable, adding labeled questions that require distinguishing similar documents and unanswerable questions whose vocabulary deliberately overlaps the corpus.",
+      "regression_result": "Unit tests pass (2 tests). Threshold was not retuned after seeing the results; the overlap of the two score groups (up to 0.246 unanswerable, down to 0.177 labeled) is recorded in the README.",
+      "requirement_ids": [
+        "R2",
+        "C3"
+      ],
+      "reviewer": "Claude (external repository evaluation, 2026-12-06)"
+    },
+    {
+      "approver": "Jeff (direction given 2026-12-06: documentation must not stay standalone)",
+      "author": "Muse (AI)",
+      "change_type": "implementation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "Per Jeff's instruction that each agent project generates its own required documents automatically.",
+      "outcome_metrics_after": "Outcome: not measured.",
+      "outcome_metrics_before": "Outcome: not measured.",
+      "purpose": "Move the documentation set inside the project: generate_docs.py generates BRD, PRD, SDD, TSD and TRACEABILITY into docs/generated/ from the project's own code and results, hooked into the evaluate path and available as the docs CLI subcommand.",
+      "regression_result": "Unit tests pass (2 tests). Documentation generation failure is a warning only and never breaks an evaluation run.",
+      "requirement_ids": [
+        "C9"
+      ],
+      "reviewer": "記録なし"
+    },
+    {
+      "approver": "記録なし",
+      "author": "Muse (AI)",
+      "change_type": "implementation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "Common requirement C8 for all projects.",
+      "outcome_metrics_after": "Outcome: not measured.",
+      "outcome_metrics_before": "Outcome: not measured.",
+      "purpose": "Add test CI (.github/workflows/test.yml, Python 3.12, unittest discover).",
+      "regression_result": "Local test suite passes (2 tests). CI run success on GitHub was not confirmed at the time of this record.",
+      "requirement_ids": [
+        "C8"
+      ],
+      "reviewer": "記録なし"
+    },
+    {
+      "approver": "記録なし",
+      "author": "Muse (AI)",
+      "change_type": "display",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "C7 (display matches reality) and C12 (outcome first, usage and intermediate metrics behind it).",
+      "outcome_metrics_after": "Outcome: not measured, stated as layer 1 with the reason (no answer generation). Correct refusals recorded inside layer 1: 4 of 11 (BM25 based modes), 6 of 11 (TF-IDF). Breakdown unchanged in layer 3.",
+      "outcome_metrics_before": "Outcome: not measured (not stated in the README). Breakdown shown as the headline: Recall@5 1.000, MRR 1.000 / 0.988, unanswerable handled 0.364 / 0.545.",
+      "purpose": "Restructure the README metrics into the C12 three layers (outcome, material for cost per outcome, breakdown), state the outcome unit in the common 8-item form with its current value as not measured, and sync the showcase pages to the current 52-question set and re-measured values.",
+      "regression_result": "Evaluation re-run on 2026-12-06 reproduces the published values exactly (Recall@5 1.000 all modes; MRR 1.000 for bm25, tfidf, hybrid and 0.988 for both rewrite modes; unanswerable handled 0.364 / 0.545). Unit tests pass (2 tests).",
+      "requirement_ids": [
+        "C7",
+        "C12"
+      ],
+      "reviewer": "記録なし"
+    },
+    {
+      "approver": "Jeff (delegated 2026-12-06, requirements v2.6)",
+      "author": "Muse (AI)",
+      "change_type": "evaluation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "R1 and C11: build the gold set first so the C12 outcome can be measured at stage 1; C12 unit definition fixed in requirements v2.6.",
+      "outcome_metrics_after": "Stage 1 outcome rate over 52 questions: bm25 0.827, tfidf 0.827, hybrid 0.808, hybrid_rewrite 0.788, hybrid_rewrite_rerank 0.788 (provisional gold, AI-confirmed). Citation-in-gold: 0.902-0.951 by mode.",
+      "outcome_metrics_before": "Outcome not measured (no gold set). Intermediate metrics only: Recall@5 1.000 (saturated), MRR 1.000 / 0.988.",
+      "purpose": "Add chunk-level gold labels for all 52 questions (data/gold_chunks.json, tuning/confirmation split, labeling method and 14.6% pre-label disagreement recorded in data/LABELING.md) and the stage 1 outcome metric in evaluate.py.",
+      "regression_result": "All 7 unittests pass (2 existing + 5 new gold integrity tests). Existing metrics unchanged.",
+      "requirement_ids": [
+        "R1",
+        "C11",
+        "C12"
+      ],
+      "reviewer": "Muse (parent agent adjudication)"
+    }
+  ],
+  "notes": "One object per change, appended in chronological order. Fields whose value is not known are written as 記録なし (no record); they are never filled in by guesswork. Changes to the evaluation side (gold data, scoring code, pass conditions) are recorded separately from implementation changes and require human approval.",
+  "project": "rag-eval-lab",
+  "schema": {
+    "approver": "承認者",
+    "author": "作成者",
+    "change_type": "変更の種類 (implementation / evaluation / documentation / display)",
+    "datetime": "日時 (ISO 8601, with timezone)",
+    "decision": "採否 (adopted / rejected)",
+    "decision_reason": "採否の理由",
+    "outcome_metrics_after": "変更後の成果指標 (C12 layer 1; not measured is stated as such)",
+    "outcome_metrics_before": "変更前の成果指標 (C12 layer 1; not measured is stated as such)",
+    "purpose": "目的",
+    "regression_result": "回帰結果 (gold item-level regression check, or test results)",
+    "requirement_ids": "要件番号 (例: C12, R2)",
+    "reviewer": "レビュー者"
+  }
+}
