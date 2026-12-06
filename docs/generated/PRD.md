@@ -8,11 +8,14 @@
 
 A dependency-free Python lab that indexes 12 short
 Markdown documents on public AI engineering topics, answers questions by
-retrieval only (the ranked source list is the output), refuses questions
-below the no-source threshold of 0.1, and evaluates five
-retrieval modes against 52 questions
-(41 labeled, 11
-unanswerable).
+retrieval on the default path (the ranked source list is the output),
+refuses questions below the no-source threshold of 0.1,
+and evaluates five retrieval modes against 52
+questions (41 labeled,
+11 unanswerable). An opt-in real-model
+path (FR-15 to FR-17) can additionally generate answers with a real
+model and check them in stage 2; it is off by default and never required
+to reproduce the default-path results.
 
 ## 2. Functional requirements
 
@@ -27,19 +30,23 @@ unanswerable).
 | FR-07 | Provide a rerank mode (hybrid_rewrite_rerank): a second pass combining saturated BM25, TF-IDF and an exact-phrase bonus | BO-1 | rag_eval_lab/retrieval.py |
 | FR-08 | Expose a search API returning the top-k chunks for a query and mode, rejecting an unknown mode with ValueError | BO-4 | rag_eval_lab/retrieval.py |
 | FR-09 | Refuse a question whose best score is below the no-source threshold, printing the no-source message instead of citing a document (CLI ask path) | BO-2 | rag_eval_lab/__main__.py |
-| FR-10 | Evaluate every mode on the labeled question set and report Recall@5, MRR and the unanswerable-handled rate | BO-1 | rag_eval_lab/evaluate.py |
+| FR-10 | Evaluate every mode on the labeled question set and report Recall@5, MRR, the unanswerable-handled rate and the stage-1 outcome rate against the chunk-level gold set (FR-14) | BO-1 | rag_eval_lab/evaluate.py |
 | FR-11 | Write evaluation results to results/eval_results.json and results/eval_results.md | BO-1 | rag_eval_lab/evaluate.py |
-| FR-12 | Provide a CLI with ask, evaluate and docs subcommands (python -m rag_eval_lab ...) | BO-3 | rag_eval_lab/__main__.py |
+| FR-12 | Provide a CLI with ask, evaluate and docs subcommands plus the opt-in real-model subcommands generate-answers, check-stage2 and stage2-report (python -m rag_eval_lab ...) | BO-3 | rag_eval_lab/__main__.py |
 | FR-13 | Generate this documentation set automatically from the project's code, data and results, on every evaluate run and on demand via the docs subcommand | BO-3 | generate_docs.py |
+| FR-14 | Maintain chunk-level gold labels for every question (data/gold_chunks.json, split into tuning and confirmation halves) and report the stage-1 outcome rate per mode: the cited chunk is in the gold set for a labeled question, a refusal for an unanswerable one | BO-1 | rag_eval_lab/evaluate.py |
+| FR-15 | Generate an answer with a real model (opt-in, C1 route (a)): given a question and the retrieved chunks, the model writes a short answer grounded only in those chunks and ends with a Cited: line naming the chunk IDs it used, so citations can be extracted mechanically | BO-4 | rag_eval_lab/generate.py |
+| FR-16 | Run the real-model generation as a census, not a sample: answer every labeled question under bm25 and hybrid_rewrite_rerank using each mode's top 5 chunks, save one execution record per API call (datetime, model ID, full input and output, token usage) under results/real_model/runs/, and stop at a hard budget cap | BO-3 | rag_eval_lab/real_model.py |
+| FR-17 | Check stage 2 of the outcome unit: a separate model call judges whether a generated answer's claims are supported by the chunks it cited. The check procedure is fixed on the tuning split first; the published rate is measured on the confirmation split only and counts an answer as supported only when the model verdict and the reader verdict (results/real_model/reader_verdicts.json) both say supported. Results are written to results/real_model/stage2_results.json and stage2_results.md | BO-4 | rag_eval_lab/real_model.py |
 
 ## 3. Non-functional requirements
 
 | ID | Requirement | Objective |
 | --- | --- | --- |
-| NFR-1 | Python standard library only; no third-party dependencies; Python >= 3.12; no API key or network access required | BO-3 |
+| NFR-1 | Python standard library only; no third-party dependencies; Python >= 3.12; no API key or network access required on the default path. The opt-in real-model path (FR-15 to FR-17) calls the Anthropic API through the custom.anthropic helper CLI and is never required to reproduce the default-path numbers | BO-3 |
 | NFR-2 | Deterministic: the same corpus and question set always produce the same rankings and metrics | BO-1 |
 | NFR-3 | Documentation generation must never break evaluation: the evaluate hook catches and reports doc-generation failures and still returns the evaluation results | BO-3 |
-| NFR-4 | Honest measurement: generated documents quote only numbers read from results/eval_results.json; when that file is absent they state that nothing has been measured yet | BO-1 |
+| NFR-4 | Honest measurement: generated documents quote only numbers read from results/eval_results.json and, for the opt-in real-model path, results/real_model/stage2_results.json; when a file is absent they state that nothing has been measured yet | BO-1 |
 
 ## 4. Corpus and question set
 
@@ -64,8 +71,18 @@ Measured results, read from `results/eval_results.json` at generation time:
 | hybrid_rewrite | 1.000 | 0.988 | 0.364 |
 | hybrid_rewrite_rerank | 1.000 | 0.988 | 0.364 |
 
+Real-model results (opt-in path, FR-15 to FR-17), read from `results/real_model/stage2_results.json` at generation time:
+
+- Model: claude-haiku-4-5 via the Anthropic API (C1 route (a)).
+- Generation census: 82 answers (bm25: 41 answers, hybrid_rewrite_rerank: 41 answers), each with a full execution record under results/real_model/runs/ (82 record files present).
+- Stage 2, confirmation split only: 40 answers checked; supported by both the model verdict and the reader verdict in 36 of them (rate 0.9); model verdict alone 0.95, reader verdict alone 0.9, verdict agreement 0.95.
+- Estimated total real-model cost: $0.1097.
+- Limits, stated plainly: the reader verdicts were recorded by an AI agent's read-through, not by the project owner, and the model checker is the same model family as the generator. The confirmation set is small, so small rate differences are within noise. Full detail is in results/real_model/stage2_results.md.
+
 ## 6. Out of scope
 
-No generation step, no neural embedding API, no external service, no
-user accounts, no persistence beyond the results files and this
-generated documentation.
+No generation step on the default path (generation exists only in the
+opt-in real-model path, FR-15 to FR-17), no neural embedding API, no
+external service beyond that opt-in Anthropic API call, no user
+accounts, no persistence beyond the results files and this generated
+documentation.

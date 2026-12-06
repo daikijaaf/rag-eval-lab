@@ -11,7 +11,10 @@ compares retrieval methods on a fixed sample corpus with a labeled question
 set, and reports Recall@5, MRR and how often unanswerable questions are
 correctly refused. It exists so retrieval choices for AI systems are made
 from measurements on a shared, reproducible benchmark instead of from
-assumptions.
+assumptions. An opt-in real-model path (FR-15 to FR-17) sits on top of the
+retrieval: it generates answers with a real model and measures whether the
+generated text is supported by the chunks it cited (stage 2 of the outcome
+unit), without changing any default-path number.
 
 ## 2. Current state (measured from this repository)
 
@@ -34,7 +37,7 @@ A RAG system that cites an irrelevant document for an unanswerable question is w
 
 ### BO-3: Keep the lab reproducible by anyone, with no setup barrier
 
-No API key, no paid service and no third-party dependency: anyone can clone the repository and reproduce every number with the Python standard library alone.
+No API key, no paid service and no third-party dependency on the default path: anyone can clone the repository and reproduce every default-path number with the Python standard library alone. The real-model path (FR-15 to FR-17) is opt-in and off by default; its execution records state the model, the full inputs and outputs and the cost, so what it measured can be inspected without rerunning it.
 
 ### BO-4: Ground answers in ranked, inspectable sources
 
@@ -44,10 +47,13 @@ Retrieval is the part a RAG system must get right before generation. The lab out
 
 In scope: retrieval and its evaluation over the sample corpus in docs/;
 the five retrieval modes; refusal of unanswerable questions; the command
-line interface; this auto-generated documentation set.
+line interface; this auto-generated documentation set; and the opt-in
+real-model path (answer generation, execution records and the stage-2
+support check under results/real_model/).
 
-Out of scope: text generation (there is no language model in this
-project); neural embeddings; production Japanese morphological analysis;
+Out of scope: generation on the default path (the default output is the
+ranked source list, and no default-path number depends on a language
+model); neural embeddings; production Japanese morphological analysis;
 any claim that results on this small synthetic corpus transfer to larger
 or messier collections.
 
@@ -69,6 +75,17 @@ Measured results, read from `results/eval_results.json` at generation time:
 Known limitation, stated plainly: on the current corpus Recall@5 is
 saturated, and unanswerable handling is the metric that separates the
 modes. See the README evaluation section for the full interpretation.
+
+Stage 2 of the outcome unit (whether generated answer text is supported
+by its citations) is measured separately on the opt-in real-model path:
+
+Real-model results (opt-in path, FR-15 to FR-17), read from `results/real_model/stage2_results.json` at generation time:
+
+- Model: claude-haiku-4-5 via the Anthropic API (C1 route (a)).
+- Generation census: 82 answers (bm25: 41 answers, hybrid_rewrite_rerank: 41 answers), each with a full execution record under results/real_model/runs/ (82 record files present).
+- Stage 2, confirmation split only: 40 answers checked; supported by both the model verdict and the reader verdict in 36 of them (rate 0.9); model verdict alone 0.95, reader verdict alone 0.9, verdict agreement 0.95.
+- Estimated total real-model cost: $0.1097.
+- Limits, stated plainly: the reader verdicts were recorded by an AI agent's read-through, not by the project owner, and the model checker is the same model family as the generator. The confirmation set is small, so small rate differences are within noise. Full detail is in results/real_model/stage2_results.md.
 
 ## 6. Stakeholders
 

@@ -23,14 +23,18 @@ time; a requirement with no automated test says so.
 | BO-1 | FR-11 | M4 (`rag_eval_lab/evaluate.py`) | None - no automated test |
 | BO-3 | FR-12 | M5 (`rag_eval_lab/__main__.py`) | None - no automated test |
 | BO-3 | FR-13 | M6 (`generate_docs.py`) | None - no automated test |
+| BO-1 | FR-14 | M4 (`rag_eval_lab/evaluate.py`) | tests/test_gold.py::GoldIntegrityTest::test_covers_every_question_in_order |
+| BO-4 | FR-15 | M7 (`rag_eval_lab/generate.py`) | tests/test_generate.py::GenerationPromptTest::test_prompt_contains_question_sources_and_cited_rule |
+| BO-3 | FR-16 | M8 (`rag_eval_lab/real_model.py`) | None - no automated test |
+| BO-4 | FR-17 | M8 (`rag_eval_lab/real_model.py`) | tests/test_generate.py::VerdictParsingTest::test_supported_and_unsupported |
 
 ## Coverage summary
 
-- Functional requirements: 13 (FR-01 to FR-13).
+- Functional requirements: 17 (FR-01 to FR-17).
 - With a direct automated test: see the matrix above.
 - Covered only indirectly (reached as a component of the default
   hybrid_rewrite_rerank mode in the smoke test): FR-03, FR-04, FR-05, FR-06.
-- With no automated test: FR-02, FR-09, FR-10, FR-11, FR-12, FR-13. These requirements have no
+- With no automated test: FR-02, FR-09, FR-10, FR-11, FR-12, FR-13, FR-16. These requirements have no
   automated test; that gap is recorded here rather than hidden. They are
   exercised through the CLI and the evaluation run described in TSD.md.
 - Non-functional requirements (NFR-1 to NFR-4) are verified by inspection
@@ -38,4 +42,5 @@ time; a requirement with no automated test says so.
   pyproject.toml, NFR-2 by re-running evaluate and comparing
   results/eval_results.json, NFR-3 by the try/except hook in
   rag_eval_lab/evaluate.py, NFR-4 by construction of generate_docs.py,
-  which reads measured values only from results/eval_results.json.
+  which reads measured values only from results/eval_results.json and
+  results/real_model/stage2_results.json.

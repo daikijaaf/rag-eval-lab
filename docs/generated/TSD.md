@@ -12,20 +12,64 @@ Two layers:
    `python -m unittest discover -s tests`.
 2. The evaluation harness itself (FR-10): a system-level check that runs
    every retrieval mode against all 52 questions
-   in eval/questions.json and reports Recall@5, MRR and the
-   unanswerable-handled rate. It is a measurement, not a pass/fail unit
-   test, and its output is quoted in the BRD and PRD.
+   in eval/questions.json and reports Recall@5, MRR, the
+   unanswerable-handled rate and the stage-1 outcome rate (FR-14). It is
+   a measurement, not a pass/fail unit test, and its output is quoted in
+   the BRD and PRD. The stage-2 measurement on the opt-in real-model
+   path (FR-17) is likewise a measurement, quoted from
+   results/real_model/stage2_results.json.
 
 ## 2. Automated tests present at generation time
 
+- `tests/test_generate.py::GenerationPromptTest::test_prompt_contains_question_sources_and_cited_rule`
+- `tests/test_generate.py::GenerationPromptTest::test_check_prompt_contains_answer_and_only_cited_sources`
+- `tests/test_generate.py::CitationExtractionTest::test_single_and_multiple_ids`
+- `tests/test_generate.py::CitationExtractionTest::test_missing_line_returns_empty`
+- `tests/test_generate.py::CitationExtractionTest::test_last_cited_line_wins`
+- `tests/test_generate.py::CitationExtractionTest::test_line_without_ids_returns_empty`
+- `tests/test_generate.py::CitationExtractionTest::test_strip_citation_line`
+- `tests/test_generate.py::VerdictParsingTest::test_supported_and_unsupported`
+- `tests/test_generate.py::VerdictParsingTest::test_unsupported_is_not_read_as_supported`
+- `tests/test_generate.py::VerdictParsingTest::test_unparseable_returns_none`
+- `tests/test_generate.py::test_prompt_contains_question_sources_and_cited_rule`
+- `tests/test_generate.py::test_check_prompt_contains_answer_and_only_cited_sources`
+- `tests/test_generate.py::test_single_and_multiple_ids`
+- `tests/test_generate.py::test_missing_line_returns_empty`
+- `tests/test_generate.py::test_last_cited_line_wins`
+- `tests/test_generate.py::test_line_without_ids_returns_empty`
+- `tests/test_generate.py::test_strip_citation_line`
+- `tests/test_generate.py::test_supported_and_unsupported`
+- `tests/test_generate.py::test_unsupported_is_not_read_as_supported`
+- `tests/test_generate.py::test_unparseable_returns_none`
+- `tests/test_gold.py::GoldIntegrityTest::test_covers_every_question_in_order`
+- `tests/test_gold.py::GoldIntegrityTest::test_gold_chunk_ids_exist`
+- `tests/test_gold.py::GoldIntegrityTest::test_labeled_have_gold_from_expected_doc`
+- `tests/test_gold.py::GoldIntegrityTest::test_unanswerable_have_no_gold`
+- `tests/test_gold.py::GoldIntegrityTest::test_split_rule_and_balance`
+- `tests/test_gold.py::test_covers_every_question_in_order`
+- `tests/test_gold.py::test_gold_chunk_ids_exist`
+- `tests/test_gold.py::test_labeled_have_gold_from_expected_doc`
+- `tests/test_gold.py::test_unanswerable_have_no_gold`
+- `tests/test_gold.py::test_split_rule_and_balance`
 - `tests/test_smoke.py::SmokeTest::test_corpus_loads`
 - `tests/test_smoke.py::SmokeTest::test_retrieval_finds_expected_document`
+- `tests/test_smoke.py::test_corpus_loads`
+- `tests/test_smoke.py::test_retrieval_finds_expected_document`
 
 - test_corpus_loads: the corpus loads and produces at least 12 chunks
   (actual chunk count at generation time: 36).
 - test_retrieval_finds_expected_document: for three labeled questions,
   the expected document appears in the top 5 of the
   hybrid_rewrite_rerank mode.
+- tests/test_gold.py checks the gold set itself (FR-14): every question
+  is covered in order, gold chunk IDs exist, labeled questions draw gold
+  only from their expected document, unanswerable questions have none,
+  and the tuning/confirmation split follows its rule.
+- tests/test_generate.py covers the pure functions of the real-model
+  path (FR-15, FR-17): generation and check prompt building, citation
+  extraction and verdict parsing. The API call itself and the census
+  pipeline (FR-16) are not unit tested; their evidence is the execution
+  records under results/real_model/.
 
 ## 3. Requirement coverage
 
@@ -38,6 +82,7 @@ at generation time, stated honestly:
 - FR-11
 - FR-12
 - FR-13
+- FR-16
 
 Uncovered requirements are still exercised manually through the CLI
 (ask / evaluate / docs) and, for FR-10 and FR-11, through the evaluation

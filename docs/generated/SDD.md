@@ -10,7 +10,12 @@ All modes share one index built from the same chunks, so differences in
 evaluation come from the scoring method rather than the data. Data flow:
 docs/*.md -> chunking (M2) -> Index (M3) -> search in one of five modes
 (M3) -> CLI ask output (M5) or evaluation metrics (M4) -> results files
-(M4) -> documentation regeneration (M6).
+(M4) -> documentation regeneration (M6). The opt-in real-model path
+branches off the search results only: search (M3) -> generation prompt
+and API call (M7) -> answers and execution records (M8) -> stage-2 check
+prompt and verdict parsing (M7) -> stage-2 report (M8). It reads the
+corpus, the index and the gold set but writes only under
+results/real_model/, so it cannot alter the default path.
 
 ## 2. Modules
 
@@ -20,8 +25,10 @@ docs/*.md -> chunking (M2) -> Index (M3) -> search in one of five modes
 | M2 | `rag_eval_lab/chunking.py` | Corpus loading and chunking (FR-01) |
 | M3 | `rag_eval_lab/retrieval.py` | Index, the five retrieval modes, query rewrite, rerank, no-source threshold (FR-03 to FR-08) |
 | M4 | `rag_eval_lab/evaluate.py` | Evaluation harness and results output (FR-10, FR-11); triggers documentation regeneration after each run (FR-13) |
-| M5 | `rag_eval_lab/__main__.py` | CLI: ask / evaluate / docs (FR-09, FR-12) |
+| M5 | `rag_eval_lab/__main__.py` | CLI: ask / evaluate / docs and the opt-in generate-answers / check-stage2 / stage2-report (FR-09, FR-12) |
 | M6 | `generate_docs.py` | Documentation generator for docs/generated/ (FR-13) |
+| M7 | `rag_eval_lab/generate.py` | Real-model answer generation: prompt building, citation extraction, the stage-2 check prompt and verdict parsing, and the Anthropic API call through the custom.anthropic helper CLI (FR-15, and the check half of FR-17) |
+| M8 | `rag_eval_lab/real_model.py` | Real-model run pipeline: the generation census and its execution records, the stage-2 checks and the stage-2 report under results/real_model/ (FR-16, FR-17) |
 
 ## 3. Key parameters (read from the code at generation time)
 
@@ -38,9 +45,9 @@ docs/*.md -> chunking (M2) -> Index (M3) -> search in one of five modes
 
 Min-max would make the top hit score 1.0 for every question, including unanswerable ones, destroying the absolute signal the no-source threshold depends on. BM25 is mapped with s/(s+8).
 
-### D2: Retrieval only, no language model
+### D2: Retrieval first; generation is an opt-in layer on top
 
-The ranked source list is the output. Generation quality, citation accuracy of generated text and faithfulness are out of scope by design.
+The default path has no language model: the ranked source list is the output, and every default-path number is reproducible with the standard library alone. Answer generation exists only as the opt-in real-model path (FR-15 to FR-17, C1 route (a)): it never changes the deterministic evaluation, and its faithfulness is not assumed but measured separately as stage 2 of the outcome unit (FR-17), with full execution records under results/real_model/.
 
 ### D3: Heading-aware chunking
 
@@ -66,3 +73,8 @@ BRD/PRD/SDD/TSD/TRACEABILITY are regenerated from code, data and results on ever
 - Documentation generation is invoked from evaluate inside try/except:
   a failure is reported as a warning and never changes the evaluation
   result (NFR-3).
+- On the opt-in real-model path, a failed API call raises RuntimeError
+  in that subcommand only, and the runner stops at its hard budget cap;
+  neither can affect an evaluate run. An answer that cites no usable
+  chunk is recorded as unsupported by rule, without spending a check
+  call (FR-17).
