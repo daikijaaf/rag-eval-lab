@@ -167,6 +167,66 @@ def format_table(results: dict[str, dict[str, float]]) -> str:
     return "\n".join(lines)
 
 
+def _first_gold_rank(
+    index: Index, ids: dict[int, str], question: str, mode: str,
+    gold_chunks: list[str],
+) -> int | None:
+    """Rank of the first retrieved chunk that is in the gold set."""
+    gold_set = set(gold_chunks)
+    hits = search(index, question, mode, top_k=5)
+    for rank, (chunk, _score) in enumerate(hits, start=1):
+        if ids[id(chunk)] in gold_set:
+            return rank
+    return None
+
+
+def lsa_comparison_markdown(root: Path) -> str:
+    """Per-question LSA vs BM25 comparison on the labeled questions.
+
+    For each labeled question the first gold-chunk rank of the lsa
+    mode is compared with bm25 (the strongest keyword baseline here):
+    a win is a strictly better rank, a loss a strictly worse one, and
+    a question neither mode finds in the top 5 counts for both.
+    """
+    chunks = load_corpus(root / "docs")
+    index = Index(chunks)
+    ids = chunk_ids(chunks)
+    questions = json.loads(
+        (root / "eval" / "questions.json").read_text(encoding="utf-8")
+    )
+    gold = _load_gold(root)
+    if gold is None:
+        return ""
+    wins: list[int] = []
+    losses: list[int] = []
+    ties = 0
+    both_missed = 0
+    for qi, item in enumerate(questions):
+        if item["expected_doc"] is None:
+            continue
+        gold_chunks = gold[qi]["gold_chunks"]
+        lsa_rank = _first_gold_rank(index, ids, item["question"], "lsa", gold_chunks)
+        bm25_rank = _first_gold_rank(index, ids, item["question"], "bm25", gold_chunks)
+        if lsa_rank is None and bm25_rank is None:
+            both_missed += 1
+        elif bm25_rank is None or (lsa_rank is not None and lsa_rank < bm25_rank):
+            wins.append(qi)
+        elif lsa_rank is None or bm25_rank < lsa_rank:
+            losses.append(qi)
+        else:
+            ties += 1
+    lines = [
+        "",
+        "LSA vs BM25, per labeled question (first gold-chunk rank, top 5):",
+        "",
+        f"- LSA ranked the gold chunk higher on {len(wins)} questions: {wins}",
+        f"- BM25 ranked the gold chunk higher on {len(losses)} questions: {losses}",
+        f"- Same rank on {ties} questions; both missed the gold chunk "
+        f"in the top 5 on {both_missed} questions.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main(root: Path) -> dict[str, dict[str, float]]:
     results = run_evaluation(root)
     table = format_table(results)
@@ -177,7 +237,8 @@ def main(root: Path) -> dict[str, dict[str, float]]:
         json.dumps(results, indent=2) + "\n", encoding="utf-8"
     )
     (results_dir / "eval_results.md").write_text(
-        "# Evaluation results\n\n" + table + "\n", encoding="utf-8"
+        "# Evaluation results\n\n" + table + "\n" + lsa_comparison_markdown(root),
+        encoding="utf-8",
     )
     _regenerate_docs(root)
     return results

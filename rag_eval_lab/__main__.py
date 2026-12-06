@@ -3,6 +3,7 @@
 Usage:
     python -m rag_eval_lab ask "your question"
     python -m rag_eval_lab evaluate
+    python -m rag_eval_lab evaluate-chunks
     python -m rag_eval_lab docs
     python -m rag_eval_lab generate-answers   (opt-in, real model, costs money)
     python -m rag_eval_lab check-stage2 tuning|confirmation  (opt-in)
@@ -73,10 +74,20 @@ def stage2_report() -> int:
     return 0
 
 
+def evaluate_chunks() -> int:
+    """Compare chunking strategies (paragraph-level gold, bm25/hybrid)."""
+    from .chunk_eval import main as run_chunk_eval
+
+    run_chunk_eval(ROOT)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[1] == "evaluate":
         run_eval(ROOT)
         return 0
+    if len(argv) >= 2 and argv[1] == "evaluate-chunks":
+        return evaluate_chunks()
     if len(argv) >= 2 and argv[1] == "docs":
         return docs()
     if len(argv) >= 2 and argv[1] == "generate-answers":

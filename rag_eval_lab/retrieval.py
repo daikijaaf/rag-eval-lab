@@ -1,4 +1,4 @@
-"""Retrieval modes: BM25, TF-IDF, hybrid, query rewrite, and reranking.
+"""Retrieval modes: BM25, TF-IDF, hybrid, query rewrite, reranking, LSA.
 
 All modes share one index built from the same chunks, so differences in
 the evaluation come from the scoring method rather than the data.
@@ -43,7 +43,14 @@ SYNONYMS: dict[str, list[str]] = {
     "japanese": ["tokenizer", "bigram"],
 }
 
-MODES = ("bm25", "tfidf", "hybrid", "hybrid_rewrite", "hybrid_rewrite_rerank")
+MODES = (
+    "bm25",
+    "tfidf",
+    "hybrid",
+    "hybrid_rewrite",
+    "hybrid_rewrite_rerank",
+    "lsa",
+)
 
 # Below this combined score the best match is treated as unreliable and
 # the system reports that no reliable source was found. The value sits
@@ -82,6 +89,15 @@ class Index:
         self.avg_len = (
             sum(len(t) for t in self.chunk_tokens) / self.n if self.n else 0.0
         )
+        self._lsa_model = None
+
+    def lsa_scores(self, query_tokens: list[str]) -> list[float]:
+        """Latent semantic scores, building the LSA model on first use."""
+        if self._lsa_model is None:
+            from .lsa import LSAModel
+
+            self._lsa_model = LSAModel(self)
+        return self._lsa_model.scores(query_tokens)
 
     def bm25_scores(self, query_tokens: list[str]) -> list[float]:
         k1, b = 1.5, 0.75
@@ -134,6 +150,15 @@ def search(
         rewrite_query(query) if mode in ("hybrid_rewrite", "hybrid_rewrite_rerank") else query
     )
     query_tokens = tokenize(effective_query)
+
+    if mode == "lsa":
+        ranked = sorted(
+            zip(index.chunks, index.lsa_scores(query_tokens)),
+            key=lambda pair: pair[1],
+            reverse=True,
+        )
+        return ranked[:top_k]
+
     bm25 = index.bm25_scores(query_tokens)
     tfidf = index.tfidf_scores(query_tokens)
 
