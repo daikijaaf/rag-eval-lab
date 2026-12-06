@@ -91,6 +91,20 @@ corpus contains nothing about driving licences.
 `evaluate` prints the comparison table and writes it to
 `results/eval_results.md` and `results/eval_results.json`.
 
+## Sample output
+
+Real output from runs on 2026-12-06 is staged in `sample-output/`, so
+the lab can be inspected without running anything:
+
+- [sample-output/INDEX.md](sample-output/INDEX.md): what was run, and
+  what each file is.
+- [sample-output/evaluate-console-output.txt](sample-output/evaluate-console-output.txt):
+  the comparison table exactly as `evaluate` printed it.
+- [sample-output/ask-examples.md](sample-output/ask-examples.md): two
+  `ask` runs, one answered from the corpus and one refused.
+- [results/eval_results.md](results/eval_results.md): the evaluation
+  table written by `evaluate`.
+
 ## Evaluation results
 
 Measured on this corpus (36 chunks) with 36 labeled questions and 4
