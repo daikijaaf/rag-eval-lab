@@ -176,7 +176,7 @@ Outcome unit: a correctly handled question.
 | Denominator | 52 questions (41 answerable, 11 unanswerable) |
 | Excluded from the count | None; all 52 questions are in scope |
 | Prerequisite work | Answer generation (for the full unit, beyond stage 1) |
-| Current value | Stage 1 measured on 2026-12-06 against provisional gold (see below): outcome rate over all 52 questions was 0.827 for bm25, 0.827 for tfidf, 0.808 for hybrid, 0.788 for hybrid_rewrite and 0.788 for hybrid_rewrite_rerank. The full unit (answer text supported by its citations) is not measured yet, because this lab has no answer generation step |
+| Current value | Stage 1 measured on 2026-12-06 against gold confirmed by the owner's proxy (see below): outcome rate over all 52 questions was 0.827 for bm25, 0.827 for tfidf, 0.808 for hybrid, 0.788 for hybrid_rewrite and 0.788 for hybrid_rewrite_rerank. The full unit (answer text supported by its citations) is not measured yet, because this lab has no answer generation step |
 
 Stage 1 detail (measured 2026-12-06): the chunk each mode would
 cite (top result after reranking) fell inside the gold set for
@@ -192,9 +192,16 @@ About the gold set: chunk-level labels for all 52 questions are in
 `data/gold_chunks.json`, built by rule-based pre-labeling plus a
 full read-through confirmation, with a 14.6% disagreement rate
 between the pre-labels and the final labels (see
-`data/LABELING.md`). The confirmation pass was done by an AI
-agent, not by the project owner, so the gold set is provisional
-until the owner confirms it.
+`data/LABELING.md`). The first confirmation pass was done by an AI
+agent, not by the project owner. On 2026-12-06 the owner
+instructed that confirmation be carried out on his behalf, and a
+second, independent AI agent confirmed the labels as the owner's
+proxy, near-blind: it identified the evidence chunks from the
+corpus alone before opening the gold file, then compared item by
+item. Exact agreement was 40 of 41 answerable questions (97.6%);
+the one difference was adjudicated on re-reading in favor of the
+gold, and no label changed. The gold set therefore stands
+confirmed by the owner's proxy.
 
 Stage 2 (measured 2026-12-06, opt-in real-model path, R3):
 answers were generated with claude-haiku-4-5 for all 41
@@ -221,8 +228,9 @@ number from stage 1 and does not change the stage 1 rates above.
 Method, sampling rule, per-mode table and full execution records
 are in `results/real_model/stage2_results.md` and
 `results/real_model/runs/` and `checks/`. The reader was an AI
-agent, not the project owner, so stage 2 is provisional in the
-same sense as the gold labels. Estimated total cost of the
+agent working on the owner's behalf (the owner delegated the
+confirmation work to his agents on 2026-12-06), not the owner
+himself. Estimated total cost of the
 generation and check calls: $0.11.
 
 ### Layer 2: material for cost per outcome
