@@ -8,8 +8,9 @@
 
 All modes share one index built from the same chunks, so differences in
 evaluation come from the scoring method rather than the data. Data flow:
-docs/*.md -> chunking (M2) -> Index (M3) -> search in one of five modes
-(M3) -> CLI ask output (M5) or evaluation metrics (M4) -> results files
+docs/*.md -> chunking (M2) -> Index (M3) -> search in one of six modes
+(M3; the lsa mode scores through the latent model in M12) -> CLI ask
+output (M5) or evaluation metrics (M4) -> results files
 (M4) -> documentation regeneration (M6). The opt-in real-model path
 branches off the search results only: search (M3) -> generation prompt
 and API call (M7) -> answers and execution records (M8) -> stage-2 check
@@ -23,18 +24,22 @@ results/real_model/, so it cannot alter the default path.
 | --- | --- | --- |
 | M1 | `rag_eval_lab/tokenizer.py` | Tokenization (FR-02) |
 | M2 | `rag_eval_lab/chunking.py` | Corpus loading and chunking (FR-01) |
-| M3 | `rag_eval_lab/retrieval.py` | Index, the five retrieval modes, query rewrite, rerank, no-source threshold (FR-03 to FR-08) |
+| M3 | `rag_eval_lab/retrieval.py` | Index, the retrieval modes, query rewrite, rerank, no-source threshold (FR-03 to FR-08) |
 | M4 | `rag_eval_lab/evaluate.py` | Evaluation harness and results output (FR-10, FR-11); triggers documentation regeneration after each run (FR-13) |
-| M5 | `rag_eval_lab/__main__.py` | CLI: ask / evaluate / docs and the opt-in generate-answers / check-stage2 / stage2-report (FR-09, FR-12) |
+| M5 | `rag_eval_lab/__main__.py` | CLI: ask / evaluate / evaluate-chunks / docs and the opt-in generate-answers / check-stage2 / stage2-report (FR-09, FR-12) |
 | M6 | `generate_docs.py` | Documentation generator for docs/generated/ (FR-13) |
 | M7 | `rag_eval_lab/generate.py` | Real-model answer generation: prompt building, citation extraction, the stage-2 check prompt and verdict parsing, and the Anthropic API call through the custom.anthropic helper CLI (FR-15, and the check half of FR-17) |
 | M8 | `rag_eval_lab/real_model.py` | Real-model run pipeline: the generation census and its execution records, the stage-2 checks and the stage-2 report under results/real_model/ (FR-16, FR-17) |
+| M9 | `rag_eval_lab/paragraphs.py` | Paragraph parsing of the corpus, chunk-to-paragraph mapping, and derivation of data/gold_paragraphs.json from the chunk gold (FR-18) |
+| M10 | `rag_eval_lab/chunk_strategies.py` | The four chunking strategies (structure, fixed, fixed_overlap, parent_child) as paragraph-tagged retrievable units (FR-18) |
+| M11 | `rag_eval_lab/chunk_eval.py` | Chunking strategy comparison: Recall@5 and MRR by paragraph overlap, written to results/chunking_results.* (FR-18) |
+| M12 | `rag_eval_lab/lsa.py` | Latent semantic analysis: truncated SVD of the TF-IDF matrix by power iteration, in-memory latent store, query fold-in (FR-19) |
 
 ## 3. Key parameters (read from the code at generation time)
 
 - Corpus: 12 Markdown documents, 36 chunks after heading-aware splitting.
 - Question set: 52 questions (41 labeled, 11 unanswerable) in eval/questions.json.
-- Retrieval modes (5): bm25, tfidf, hybrid, hybrid_rewrite, hybrid_rewrite_rerank.
+- Retrieval modes (6): bm25, tfidf, hybrid, hybrid_rewrite, hybrid_rewrite_rerank, lsa.
 - No-source threshold: 0.1.
 - Query-rewrite synonym map: 20 terms.
 - Chunking: sections up to 800 approximate tokens kept whole; longer sections windowed at about 700 tokens with 100 tokens of overlap.
@@ -64,6 +69,10 @@ Simple and inspectable, and known to be limited: on the current question set the
 ### D6: Documentation is generated, not maintained by hand
 
 BRD/PRD/SDD/TSD/TRACEABILITY are regenerated from code, data and results on every evaluate run, so the documents cannot silently drift from the implementation.
+
+### D7: Local LSA for semantic retrieval, not a neural embedding API
+
+The default path stays reproducible with no API key (BO-3), so the semantic mode is latent semantic analysis: a truncated SVD of the TF-IDF matrix, computed locally. It is the classical pre-neural form of embedding retrieval and is measured with the same gold and metrics as the keyword modes (FR-19); on this corpus it scores below them, which is recorded, not hidden. Chunking strategies are compared against a paragraph-level derivation of the same gold (FR-18), so the chunk gold and its stage-1 numbers remain the single source of truth.
 
 ## 5. Error handling
 

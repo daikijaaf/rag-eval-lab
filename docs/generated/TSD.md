@@ -21,6 +21,18 @@ Two layers:
 
 ## 2. Automated tests present at generation time
 
+- `tests/test_chunk_strategies.py::ChunkStrategiesTest::test_unknown_strategy_rejected`
+- `tests/test_chunk_strategies.py::ChunkStrategiesTest::test_every_unit_has_paragraphs`
+- `tests/test_chunk_strategies.py::ChunkStrategiesTest::test_structure_matches_default_chunk_count`
+- `tests/test_chunk_strategies.py::ChunkStrategiesTest::test_fixed_windows_respect_size`
+- `tests/test_chunk_strategies.py::ChunkStrategiesTest::test_parent_child_children_stay_small`
+- `tests/test_chunk_strategies.py::ChunkStrategiesTest::test_evaluation_runs_with_metrics_in_range`
+- `tests/test_chunk_strategies.py::test_unknown_strategy_rejected`
+- `tests/test_chunk_strategies.py::test_every_unit_has_paragraphs`
+- `tests/test_chunk_strategies.py::test_structure_matches_default_chunk_count`
+- `tests/test_chunk_strategies.py::test_fixed_windows_respect_size`
+- `tests/test_chunk_strategies.py::test_parent_child_children_stay_small`
+- `tests/test_chunk_strategies.py::test_evaluation_runs_with_metrics_in_range`
 - `tests/test_generate.py::GenerationPromptTest::test_prompt_contains_question_sources_and_cited_rule`
 - `tests/test_generate.py::GenerationPromptTest::test_check_prompt_contains_answer_and_only_cited_sources`
 - `tests/test_generate.py::CitationExtractionTest::test_single_and_multiple_ids`
@@ -51,6 +63,28 @@ Two layers:
 - `tests/test_gold.py::test_labeled_have_gold_from_expected_doc`
 - `tests/test_gold.py::test_unanswerable_have_no_gold`
 - `tests/test_gold.py::test_split_rule_and_balance`
+- `tests/test_lsa.py::LSATest::test_scores_cover_every_chunk`
+- `tests/test_lsa.py::LSATest::test_model_is_deterministic`
+- `tests/test_lsa.py::LSATest::test_search_lsa_mode_returns_hits`
+- `tests/test_lsa.py::LSATest::test_lsa_recalls_expected_document`
+- `tests/test_lsa.py::test_scores_cover_every_chunk`
+- `tests/test_lsa.py::test_model_is_deterministic`
+- `tests/test_lsa.py::test_search_lsa_mode_returns_hits`
+- `tests/test_lsa.py::test_lsa_recalls_expected_document`
+- `tests/test_paragraphs.py::ParagraphMappingTest::test_every_chunk_maps_to_paragraphs`
+- `tests/test_paragraphs.py::ParagraphMappingTest::test_chunks_cover_all_paragraphs`
+- `tests/test_paragraphs.py::ParagraphMappingTest::test_paragraph_ids_are_unique_and_in_doc`
+- `tests/test_paragraphs.py::GoldParagraphsTest::test_disk_file_matches_derivation`
+- `tests/test_paragraphs.py::GoldParagraphsTest::test_gold_paragraphs_are_union_of_gold_chunks`
+- `tests/test_paragraphs.py::GoldParagraphsTest::test_unanswerable_have_no_gold_paragraphs`
+- `tests/test_paragraphs.py::GoldParagraphsTest::test_gold_paragraphs_come_from_expected_doc`
+- `tests/test_paragraphs.py::test_every_chunk_maps_to_paragraphs`
+- `tests/test_paragraphs.py::test_chunks_cover_all_paragraphs`
+- `tests/test_paragraphs.py::test_paragraph_ids_are_unique_and_in_doc`
+- `tests/test_paragraphs.py::test_disk_file_matches_derivation`
+- `tests/test_paragraphs.py::test_gold_paragraphs_are_union_of_gold_chunks`
+- `tests/test_paragraphs.py::test_unanswerable_have_no_gold_paragraphs`
+- `tests/test_paragraphs.py::test_gold_paragraphs_come_from_expected_doc`
 - `tests/test_smoke.py::SmokeTest::test_corpus_loads`
 - `tests/test_smoke.py::SmokeTest::test_retrieval_finds_expected_document`
 - `tests/test_smoke.py::test_corpus_loads`
@@ -99,6 +133,7 @@ Measured results, read from `results/eval_results.json` at generation time:
 | hybrid | 1.000 | 1.000 | 0.364 |
 | hybrid_rewrite | 1.000 | 0.988 | 0.364 |
 | hybrid_rewrite_rerank | 1.000 | 0.988 | 0.364 |
+| lsa | 1.000 | 0.939 | 0.364 |
 
 A change is acceptable only if the unit tests pass and the evaluation
 still runs end to end. A metric change is not automatically a failure:

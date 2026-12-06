@@ -20,7 +20,7 @@ unit), without changing any default-path number.
 
 - Corpus: 12 Markdown documents, 36 chunks after heading-aware splitting.
 - Question set: 52 questions (41 labeled, 11 unanswerable) in eval/questions.json.
-- Retrieval modes (5): bm25, tfidf, hybrid, hybrid_rewrite, hybrid_rewrite_rerank.
+- Retrieval modes (6): bm25, tfidf, hybrid, hybrid_rewrite, hybrid_rewrite_rerank, lsa.
 - No-source threshold: 0.1.
 - Query-rewrite synonym map: 20 terms.
 - Chunking: sections up to 800 approximate tokens kept whole; longer sections windowed at about 700 tokens with 100 tokens of overlap.
@@ -46,7 +46,8 @@ Retrieval is the part a RAG system must get right before generation. The lab out
 ## 4. Scope
 
 In scope: retrieval and its evaluation over the sample corpus in docs/;
-the five retrieval modes; refusal of unanswerable questions; the command
+the six retrieval modes; the chunking strategy comparison (FR-18);
+refusal of unanswerable questions; the command
 line interface; this auto-generated documentation set; and the opt-in
 real-model path (answer generation, execution records and the stage-2
 support check under results/real_model/).
@@ -71,6 +72,7 @@ Measured results, read from `results/eval_results.json` at generation time:
 | hybrid | 1.000 | 1.000 | 0.364 |
 | hybrid_rewrite | 1.000 | 0.988 | 0.364 |
 | hybrid_rewrite_rerank | 1.000 | 0.988 | 0.364 |
+| lsa | 1.000 | 0.939 | 0.364 |
 
 Known limitation, stated plainly: on the current corpus Recall@5 is
 saturated, and unanswerable handling is the metric that separates the

@@ -10,7 +10,7 @@ A dependency-free Python lab that indexes 12 short
 Markdown documents on public AI engineering topics, answers questions by
 retrieval on the default path (the ranked source list is the output),
 refuses questions below the no-source threshold of 0.1,
-and evaluates five retrieval modes against 52
+and evaluates six retrieval modes against 52
 questions (41 labeled,
 11 unanswerable). An opt-in real-model
 path (FR-15 to FR-17) can additionally generate answers with a real
@@ -32,12 +32,14 @@ to reproduce the default-path results.
 | FR-09 | Refuse a question whose best score is below the no-source threshold, printing the no-source message instead of citing a document (CLI ask path) | BO-2 | rag_eval_lab/__main__.py |
 | FR-10 | Evaluate every mode on the labeled question set and report Recall@5, MRR, the unanswerable-handled rate and the stage-1 outcome rate against the chunk-level gold set (FR-14) | BO-1 | rag_eval_lab/evaluate.py |
 | FR-11 | Write evaluation results to results/eval_results.json and results/eval_results.md | BO-1 | rag_eval_lab/evaluate.py |
-| FR-12 | Provide a CLI with ask, evaluate and docs subcommands plus the opt-in real-model subcommands generate-answers, check-stage2 and stage2-report (python -m rag_eval_lab ...) | BO-3 | rag_eval_lab/__main__.py |
+| FR-12 | Provide a CLI with ask, evaluate, evaluate-chunks and docs subcommands plus the opt-in real-model subcommands generate-answers, check-stage2 and stage2-report (python -m rag_eval_lab ...) | BO-3 | rag_eval_lab/__main__.py |
 | FR-13 | Generate this documentation set automatically from the project's code, data and results, on every evaluate run and on demand via the docs subcommand | BO-3 | generate_docs.py |
 | FR-14 | Maintain chunk-level gold labels for every question (data/gold_chunks.json, split into tuning and confirmation halves) and report the stage-1 outcome rate per mode: the cited chunk is in the gold set for a labeled question, a refusal for an unanswerable one | BO-1 | rag_eval_lab/evaluate.py |
 | FR-15 | Generate an answer with a real model (opt-in, C1 route (a)): given a question and the retrieved chunks, the model writes a short answer grounded only in those chunks and ends with a Cited: line naming the chunk IDs it used, so citations can be extracted mechanically | BO-4 | rag_eval_lab/generate.py |
 | FR-16 | Run the real-model generation as a census, not a sample: answer every labeled question under bm25 and hybrid_rewrite_rerank using each mode's top 5 chunks, save one execution record per API call (datetime, model ID, full input and output, token usage) under results/real_model/runs/, and stop at a hard budget cap | BO-3 | rag_eval_lab/real_model.py |
 | FR-17 | Check stage 2 of the outcome unit: a separate model call judges whether a generated answer's claims are supported by the chunks it cited. The check procedure is fixed on the tuning split first; the published rate is measured on the confirmation split only and counts an answer as supported only when the model verdict and the reader verdict (results/real_model/reader_verdicts.json) both say supported. Results are written to results/real_model/stage2_results.json and stage2_results.md | BO-4 | rag_eval_lab/real_model.py |
+| FR-18 | Maintain a paragraph-level view of the gold labels (data/gold_paragraphs.json, derived deterministically from FR-14's chunk gold) and compare chunking strategies (structure, fixed, fixed_overlap, parent_child) under bm25 and hybrid: a question is recalled when a top-5 unit overlaps its gold paragraphs. Results are written to results/chunking_results.json and results/chunking_results.md and never change the chunk-level stage-1 numbers | BO-1 | rag_eval_lab/chunk_eval.py |
+| FR-19 | Provide an lsa retrieval mode: a truncated SVD of the TF-IDF term-by-chunk matrix, computed locally with the standard library only (power iteration with deflation over the Gram matrix), with an in-memory latent vector store and query fold-in. The mode is evaluated with the same stage-1 and document-level metrics as every other mode (FR-10, FR-14) | BO-1 | rag_eval_lab/lsa.py |
 
 ## 3. Non-functional requirements
 
@@ -52,7 +54,7 @@ to reproduce the default-path results.
 
 - Corpus: 12 Markdown documents, 36 chunks after heading-aware splitting.
 - Question set: 52 questions (41 labeled, 11 unanswerable) in eval/questions.json.
-- Retrieval modes (5): bm25, tfidf, hybrid, hybrid_rewrite, hybrid_rewrite_rerank.
+- Retrieval modes (6): bm25, tfidf, hybrid, hybrid_rewrite, hybrid_rewrite_rerank, lsa.
 - No-source threshold: 0.1.
 - Query-rewrite synonym map: 20 terms.
 - Chunking: sections up to 800 approximate tokens kept whole; longer sections windowed at about 700 tokens with 100 tokens of overlap.
@@ -70,6 +72,7 @@ Measured results, read from `results/eval_results.json` at generation time:
 | hybrid | 1.000 | 1.000 | 0.364 |
 | hybrid_rewrite | 1.000 | 0.988 | 0.364 |
 | hybrid_rewrite_rerank | 1.000 | 0.988 | 0.364 |
+| lsa | 1.000 | 0.939 | 0.364 |
 
 Real-model results (opt-in path, FR-15 to FR-17), read from `results/real_model/stage2_results.json` at generation time:
 

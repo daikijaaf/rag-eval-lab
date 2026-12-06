@@ -27,10 +27,12 @@ time; a requirement with no automated test says so.
 | BO-4 | FR-15 | M7 (`rag_eval_lab/generate.py`) | tests/test_generate.py::GenerationPromptTest::test_prompt_contains_question_sources_and_cited_rule |
 | BO-3 | FR-16 | M8 (`rag_eval_lab/real_model.py`) | None - no automated test |
 | BO-4 | FR-17 | M8 (`rag_eval_lab/real_model.py`) | tests/test_generate.py::VerdictParsingTest::test_supported_and_unsupported |
+| BO-1 | FR-18 | M11 (`rag_eval_lab/chunk_eval.py`) | tests/test_chunk_strategies.py::ChunkStrategiesTest::test_evaluation_runs_with_metrics_in_range |
+| BO-1 | FR-19 | M12 (`rag_eval_lab/lsa.py`) | tests/test_lsa.py::LSATest::test_search_lsa_mode_returns_hits |
 
 ## Coverage summary
 
-- Functional requirements: 17 (FR-01 to FR-17).
+- Functional requirements: 19 (FR-01 to FR-19).
 - With a direct automated test: see the matrix above.
 - Covered only indirectly (reached as a component of the default
   hybrid_rewrite_rerank mode in the smoke test): FR-03, FR-04, FR-05, FR-06.
