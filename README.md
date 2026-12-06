@@ -1,9 +1,11 @@
 # rag-eval-lab
 
 A small retrieval augmented generation (RAG) evaluation lab in Python.
-It compares five retrieval methods on a fixed sample corpus with a
+It compares six retrieval methods on a fixed sample corpus with a
 labeled question set, and reports Recall@5, MRR, and how often
-unanswerable questions are correctly refused.
+unanswerable questions are correctly refused. It also compares four
+chunking strategies against a paragraph-level view of the same gold
+labels.
 
 The project uses only the Python standard library. There is nothing to
 install: clone the repository and run it with Python 3.12.
@@ -47,6 +49,7 @@ has to earn its place in the comparison table.
 | hybrid | BM25 and TF-IDF combined |
 | hybrid_rewrite | Hybrid, after rule based query expansion from a small synonym map |
 | hybrid_rewrite_rerank | Hybrid with rewrite, plus a second pass rerank combining TF-IDF cosine, BM25, and an exact phrase bonus |
+| lsa | Latent semantic analysis: a truncated SVD of the TF-IDF matrix, computed locally; queries are folded into the latent space and compared by cosine |
 
 BM25 scores are mapped onto a 0 to 1 scale with a saturating function,
 s / (s + 8), before combination. Min-max normalization was not used,
@@ -62,11 +65,15 @@ eval/questions.json    41 labeled questions and 11 unanswerable questions
 rag_eval_lab/
   tokenizer.py         English words, stopword removal, Japanese character bigrams
   chunking.py          Heading aware chunking
-  retrieval.py         Index, the five modes, query rewrite, rerank, threshold
+  paragraphs.py        Paragraph parsing; derivation of the paragraph-level gold
+  chunk_strategies.py  Four chunking strategies as paragraph-tagged units
+  chunk_eval.py        Chunking strategy comparison (Recall@5, MRR by overlap)
+  retrieval.py         Index, the six modes, query rewrite, rerank, threshold
+  lsa.py               Latent semantic analysis (truncated SVD, local, in-memory)
   evaluate.py          Recall@5, MRR, unanswerable handling, results output
   generate.py          Opt-in real-model path: prompts, citation extraction, API call
   real_model.py        Opt-in pipeline: answer generation and the stage-2 check
-  __main__.py          CLI: ask, evaluate, docs, generate-answers, check-stage2, stage2-report
+  __main__.py          CLI: ask, evaluate, evaluate-chunks, docs, generate-answers, check-stage2, stage2-report
 generate_docs.py       Generates the documentation set in docs/generated/
 docs/generated/        Auto-generated BRD, PRD, SDD, TSD and traceability
 tests/test_smoke.py    Smoke tests for corpus loading and retrieval
@@ -89,6 +96,7 @@ morphological tokenizer.
 python -m rag_eval_lab ask "How does BM25 scoring work with rare terms?"
 python -m rag_eval_lab ask "How do I renew my driving licence?"
 python -m rag_eval_lab evaluate
+python -m rag_eval_lab evaluate-chunks
 python -m rag_eval_lab docs
 python -m unittest discover -s tests
 ```
@@ -176,15 +184,15 @@ Outcome unit: a correctly handled question.
 | Denominator | 52 questions (41 answerable, 11 unanswerable) |
 | Excluded from the count | None; all 52 questions are in scope |
 | Prerequisite work | Answer generation (for the full unit, beyond stage 1) |
-| Current value | Stage 1 measured on 2026-12-06 against gold confirmed by the owner's proxy (see below): outcome rate over all 52 questions was 0.827 for bm25, 0.827 for tfidf, 0.808 for hybrid, 0.788 for hybrid_rewrite and 0.788 for hybrid_rewrite_rerank. The full unit (answer text supported by its citations) is not measured yet, because this lab has no answer generation step |
+| Current value | Stage 1 measured on 2026-12-06 against gold confirmed by the owner's proxy (see below): outcome rate over all 52 questions was 0.827 for bm25, 0.827 for tfidf, 0.808 for hybrid, 0.788 for hybrid_rewrite, 0.788 for hybrid_rewrite_rerank and 0.712 for lsa (the lsa mode was added and measured on 2026-12-06; the other five values are unchanged from the earlier run). The full unit (answer text supported by its citations) is measured only on the opt-in real-model path, for two modes (stage 2 below) |
 
 Stage 1 detail (measured 2026-12-06): the chunk each mode would
 cite (top result after reranking) fell inside the gold set for
 0.951 (bm25), 0.902 (tfidf), 0.927 (hybrid), 0.902
-(hybrid_rewrite) and 0.902 (hybrid_rewrite_rerank) of the 41
-answerable questions. Correct refusals of the 11 unanswerable
+(hybrid_rewrite), 0.902 (hybrid_rewrite_rerank) and 0.805 (lsa)
+of the 41 answerable questions. Correct refusals of the 11 unanswerable
 questions were 4 of 11 for the BM25 based modes (bm25, hybrid,
-hybrid_rewrite, hybrid_rewrite_rerank) and 6 of 11 for TF-IDF.
+hybrid_rewrite, hybrid_rewrite_rerank) and for lsa, and 6 of 11 for TF-IDF.
 Per-split numbers (tuning / confirmation) are in
 `results/eval_results.md`.
 
@@ -261,6 +269,7 @@ original 36 labeled and 4 unanswerable questions are unchanged.
 | hybrid | 1.000 | 1.000 | 0.364 |
 | hybrid_rewrite | 1.000 | 0.988 | 0.364 |
 | hybrid_rewrite_rerank | 1.000 | 0.988 | 0.364 |
+| lsa | 1.000 | 0.939 | 0.364 |
 
 What the results show:
 
@@ -294,6 +303,57 @@ What the results show:
   refusing real questions. A fixed score threshold cannot make this
   distinction on this corpus; that is now a measured statement, not a
   caveat.
+- LSA, the semantic mode added on 2026-12-06, is the weakest mode on
+  this corpus at the stage-1 outcome (0.712, against 0.788 to 0.827
+  for the keyword modes), although its Recall@5 is also 1.000: it
+  finds the right document but ranks the wrong chunk first more
+  often (MRR 0.939, citation in gold 0.805). Per question, LSA never
+  ranked the gold chunk above BM25 (0 wins, 7 losses, 34 ties; the
+  lists are in `results/eval_results.md`). Its rank-1 misses are
+  topically adjacent chunks: the embeddings document for a question
+  about what a vector database stores, the evaluation document for a
+  question about a second scoring pass. The latent compression
+  merges the corpus's shared AI-engineering vocabulary, while the
+  questions here share exact terms with their documents, so exact
+  term matching has the advantage and there is no paraphrase gap
+  for a semantic method to close. That is a property of this
+  corpus and question set, recorded as measured.
+
+### Chunking strategy comparison
+
+Measured on 2026-12-06 with `python -m rag_eval_lab evaluate-chunks`:
+the same corpus and 41 labeled questions under four splitting rules,
+scored by paragraph overlap against `data/gold_paragraphs.json`
+(derived from the chunk-level gold; the chunk gold and the stage-1
+numbers above are unchanged). Full results, including per-question
+ranks, are in `results/chunking_results.md`.
+
+| Strategy | Units | bm25 Recall@5 | bm25 MRR | hybrid Recall@5 | hybrid MRR |
+| --- | --- | --- | --- | --- | --- |
+| structure (heading aware, the default) | 36 | 1.000 | 0.976 | 1.000 | 0.963 |
+| fixed (400 chars, no overlap) | 36 | 1.000 | 0.976 | 1.000 | 1.000 |
+| fixed_overlap (400 chars, 100 overlap) | 38 | 1.000 | 0.988 | 1.000 | 0.988 |
+| parent_child (sections as parents, 200-char children) | 74 | 1.000 | 0.976 | 1.000 | 0.963 |
+
+The splitting rule did not separate the strategies on this corpus:
+every strategy and mode recalled all 41 questions, and the MRR
+spread (0.963 to 1.000) is one question moving one rank, within
+noise at this size. Each document is about 900 characters and each
+section a single short paragraph, so a 400-character window and a
+section boundary produce nearly the same units. Whether the
+strategies separate on longer documents is not measured here.
+
+### Pipeline coverage
+
+Against the seven stages of a standard RAG pipeline (ingest, chunk,
+embed, store, retrieve, generate, evaluate), this lab covers: chunk
+(four strategies, compared above), embed and store (LSA latent
+vectors, in memory only; no vector database, no persistence),
+retrieve (six modes, compared above), generate (opt-in real-model
+path only, off by default), and evaluate (the measurements above).
+Ingest is not covered beyond loading Markdown files as they are:
+there is no parsing, cleaning, or metadata extraction pipeline for
+arbitrary source documents.
 
 ## Limitations
 
@@ -310,7 +370,10 @@ What the results show:
   modes. The expanded question set measures this; it does not fix it.
 - TF-IDF is a stand-in for neural embeddings. It captures word overlap,
   not meaning, so the paraphrase tolerance of a real embedding model
-  is not measured here.
+  is not measured here. LSA (added 2026-12-06) is a classical
+  latent-space method, not a neural embedding: it captures term
+  co-occurrence across this small corpus only, and on this corpus it
+  scores below the keyword modes (see the evaluation section).
 - Japanese support is limited to character bigrams. Production
   Japanese BM25 needs a morphological tokenizer.
 - The no-source threshold is a single fixed value calibrated on this
@@ -324,9 +387,11 @@ What the results show:
 
 ## Next steps
 
-- Replace TF-IDF with a neural embedding API such as Voyage or OpenAI,
-  keeping the same evaluation set, and measure whether Recall@5 and
-  MRR move on a larger, harder corpus.
+- Replace TF-IDF and LSA with a neural embedding API such as Voyage
+  or OpenAI, keeping the same evaluation set, and measure whether
+  Recall@5 and MRR move on a larger, harder corpus. LSA is the local
+  baseline that replacement has to beat; on the current corpus it
+  does not beat BM25.
 - Add a Lindera based tokenizer for production Japanese BM25 and
   compare it against character bigrams on mixed language notes.
 - Grow the corpus until Recall@5 also separates the modes, and add a
