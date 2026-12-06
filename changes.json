@@ -137,6 +137,24 @@
         "R3"
       ],
       "reviewer": "記録なし"
+    },
+    {
+      "approver": "Jeff (instruction to execute by proxy, 2026-12-06)",
+      "author": "Muse (AI, owner's proxy confirmer)",
+      "change_type": "evaluation",
+      "datetime": "2026-12-06",
+      "decision": "adopted",
+      "decision_reason": "C11 assigns confirmation of the gold labels to the owner. On 2026-12-06 the owner instructed that the confirmation be carried out on his behalf and that he not be asked, so an independent second AI pass confirmed the labels near-blind and the provisional status could be lifted without changing any label.",
+      "outcome_metrics_after": "Gold set unchanged, so the stage 1 outcome rates are unchanged: bm25 0.827, tfidf 0.827, hybrid 0.808, hybrid_rewrite 0.788, hybrid_rewrite_rerank 0.788. The label status changed from provisional to confirmed by the owner's proxy.",
+      "outcome_metrics_before": "Gold labels provisional (one AI read-through confirmation in step 2 of data/LABELING.md, no independent second pass). Stage 1 outcome rates the same as after.",
+      "purpose": "Independent proxy confirmation of the chunk-level gold labels (evaluation-side change, recorded separately from implementation changes). The confirmer identified the evidence chunks for all 41 answerable questions from the corpus alone, before opening data/gold_chunks.json, then compared item by item. Exact agreement 40 of 41 (97.6%); the single difference (question 25: confirmer picked 02-chunking-strategies#1 alone, gold lists #1 and #2) was adjudicated on re-reading in favor of the gold, so no label changed. Full record in data/LABELING.md.",
+      "regression_result": "All 17 unittests pass. data/gold_chunks.json is untouched, so results/eval_results.json and the published stage 1 values are unchanged.",
+      "requirement_ids": [
+        "C11",
+        "R1",
+        "C12"
+      ],
+      "reviewer": "Muse (proxy confirmer, independent of the labeling pass)"
     }
   ],
   "notes": "One object per change, appended in chronological order. Fields whose value is not known are written as 記録なし (no record); they are never filled in by guesswork. Changes to the evaluation side (gold data, scoring code, pass conditions) are recorded separately from implementation changes and require human approval.",
