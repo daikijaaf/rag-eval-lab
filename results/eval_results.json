@@ -78,5 +78,21 @@
     "stage1_confirmation_citation_in_gold_rate": 0.95,
     "stage1_confirmation_correct_refusal_rate": 0.3333333333333333,
     "stage1_confirmation_outcome_rate": 0.8076923076923077
+  },
+  "lsa": {
+    "recall_at_5": 1.0,
+    "mrr": 0.9390243902439024,
+    "unanswerable_handled_rate": 0.36363636363636365,
+    "labeled_questions": 41,
+    "unanswerable_questions": 11,
+    "stage1_citation_in_gold_rate": 0.8048780487804879,
+    "stage1_correct_refusal_rate": 0.36363636363636365,
+    "stage1_outcome_rate": 0.7115384615384616,
+    "stage1_tuning_citation_in_gold_rate": 0.7619047619047619,
+    "stage1_tuning_correct_refusal_rate": 0.4,
+    "stage1_tuning_outcome_rate": 0.6923076923076923,
+    "stage1_confirmation_citation_in_gold_rate": 0.85,
+    "stage1_confirmation_correct_refusal_rate": 0.3333333333333333,
+    "stage1_confirmation_outcome_rate": 0.7307692307692307
   }
 }
