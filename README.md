@@ -55,7 +55,7 @@ threshold depends on scores staying comparable in absolute terms.
 
 ```
 docs/                  12 sample Markdown documents
-eval/questions.json    36 labeled questions and 4 unanswerable questions
+eval/questions.json    41 labeled questions and 11 unanswerable questions
 rag_eval_lab/
   tokenizer.py         English words, stopword removal, Japanese character bigrams
   chunking.py          Heading aware chunking
@@ -100,54 +100,78 @@ the lab can be inspected without running anything:
   what each file is.
 - [sample-output/evaluate-console-output.txt](sample-output/evaluate-console-output.txt):
   the comparison table exactly as `evaluate` printed it.
-- [sample-output/ask-examples.md](sample-output/ask-examples.md): two
-  `ask` runs, one answered from the corpus and one refused.
+- [sample-output/ask-examples.md](sample-output/ask-examples.md): three
+  `ask` runs: one answered from the corpus, one refused, and one
+  unanswerable question whose vocabulary overlaps the corpus and is
+  wrongly cited.
 - [results/eval_results.md](results/eval_results.md): the evaluation
   table written by `evaluate`.
 
 ## Evaluation results
 
-Measured on this corpus (36 chunks) with 36 labeled questions and 4
-unanswerable questions, Python 3.12, on 2026-12-06.
+Measured on this corpus (36 chunks) with 41 labeled questions and 11
+unanswerable questions, Python 3.12, on 2026-12-06. The question set
+was expanded on 2026-12-06: 5 labeled questions that require
+distinguishing similar documents (for example chunking metadata
+against evaluation metrics, reranking against query rewrite), and 7
+unanswerable questions whose vocabulary deliberately overlaps the
+corpus (prices, salaries, product releases, installation help). The
+original 36 labeled and 4 unanswerable questions are unchanged.
 
 | Mode | Recall@5 | MRR | Unanswerable handled |
 | --- | --- | --- | --- |
-| bm25 | 1.000 | 1.000 | 1.000 |
-| tfidf | 1.000 | 1.000 | 1.000 |
-| hybrid | 1.000 | 1.000 | 1.000 |
-| hybrid_rewrite | 1.000 | 0.986 | 1.000 |
-| hybrid_rewrite_rerank | 1.000 | 0.986 | 1.000 |
+| bm25 | 1.000 | 1.000 | 0.364 |
+| tfidf | 1.000 | 1.000 | 0.545 |
+| hybrid | 1.000 | 1.000 | 0.364 |
+| hybrid_rewrite | 1.000 | 0.988 | 0.364 |
+| hybrid_rewrite_rerank | 1.000 | 0.988 | 0.364 |
 
 What the results show:
 
-- The corpus saturates. Every mode finds the expected document within
-  the top 5 for all 36 labeled questions, so this evaluation cannot
-  separate BM25, TF-IDF, and hybrid search on Recall@5. The documents
-  are short, topically distinct, and written in consistent vocabulary,
-  which makes retrieval easy for any reasonable method.
+- The corpus still saturates on Recall@5. Every mode finds the
+  expected document within the top 5 for all 41 labeled questions,
+  including the 5 new distinguishing ones, which every mode also puts
+  at rank 1. This evaluation still cannot separate BM25, TF-IDF, and
+  hybrid search on Recall@5. The documents are short, topically
+  distinct, and written in consistent vocabulary, which makes
+  retrieval easy for any reasonable method.
 - Hybrid search did not help here. Its scores are identical to the
   single method modes. That is a property of this corpus, not evidence
   about hybrid search in general.
 - Query rewrite slightly hurt ranking. It moved one question
   ("What happens when an agent keeps trying a failing step forever?")
-  from rank 1 to rank 2, which lowered MRR from 1.000 to 0.986. The
+  from rank 1 to rank 2, which lowered MRR from 1.000 to 0.988. The
   rerank pass did not move it back. On a corpus where questions and
   documents already share vocabulary, expansion adds noise.
-- Unanswerable handling worked on all four test questions in every
-  mode. In the default mode, the best score for unanswerable questions
-  was 0.000, while the weakest best score for a labeled question was
-  0.177, so the 0.10 threshold sits between the two groups with room
-  on both sides. The four questions are clearly unrelated to the
-  corpus; near miss questions, which share vocabulary but have no
-  answer in the corpus, are not covered and would be a harder test.
+- Unanswerable handling is where the modes now separate, and the
+  result is poor. All four modes built on BM25 refuse only the 4
+  clearly unrelated questions (0.364) and cite an irrelevant document
+  for all 7 overlapping ones. TF-IDF refuses 6 of 11 (0.545): the 4
+  unrelated ones plus 2 overlapping ones whose cosine scores happen
+  to fall below the threshold. Before the expansion, every mode
+  scored 1.000 on the 4 unrelated questions, which hid this.
+- The threshold was not retuned to hide this. In the default mode the
+  overlapping unanswerable questions score up to 0.246 ("What is the
+  price of a vector database subscription?"), while the weakest best
+  score among labeled questions is 0.177. The two groups overlap, so
+  no single threshold value refuses the near misses without also
+  refusing real questions. A fixed score threshold cannot make this
+  distinction on this corpus; that is now a measured statement, not a
+  caveat.
 
 ## Limitations
 
 - The corpus is small and synthetic. Results do not transfer to larger
   or messier collections, where chunking quality, vocabulary mismatch,
   and near duplicate documents dominate.
-- 36 labeled questions is a small sample. Differences below roughly
-  0.03 in these metrics are within noise at this size.
+- 41 labeled questions is still a small sample. Differences below
+  roughly 0.03 in these metrics are within noise at this size.
+- The no-source threshold cannot separate near miss unanswerable
+  questions from real ones on this corpus: the best scores of the two
+  groups overlap (up to 0.246 for unanswerable, down to 0.177 for
+  labeled, in the default mode). Questions that share vocabulary with
+  the corpus but have no answer in it are cited, not refused, in most
+  modes. The expanded question set measures this; it does not fix it.
 - TF-IDF is a stand-in for neural embeddings. It captures word overlap,
   not meaning, so the paraphrase tolerance of a real embedding model
   is not measured here.
@@ -165,8 +189,10 @@ What the results show:
   MRR move on a larger, harder corpus.
 - Add a Lindera based tokenizer for production Japanese BM25 and
   compare it against character bigrams on mixed language notes.
-- Grow the question set, and add near miss unanswerable questions that
-  share vocabulary with the corpus.
+- Grow the corpus until Recall@5 also separates the modes, and add a
+  refusal mechanism that is not a single score threshold (for example
+  a coverage check on the question's key terms) and measure it against
+  the near miss unanswerable questions now in the set.
 - Add a generation step with citations, and evaluate whether the
   generated answers stay within what the retrieved sources support.
 
